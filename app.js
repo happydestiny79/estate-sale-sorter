@@ -1,0 +1,454 @@
+/*
+ * Estate Sale Sorter — UI, timer, sound, overlays.
+ * Uses the pure logic in logic.js so the browser plays exactly the same game
+ * the tests cover.
+ */
+(function () {
+  'use strict';
+
+  const L = window.EstateLogic;
+  const ITEMS = window.EstateItems.ITEMS;
+  const CATS = L.CATS;
+  const $ = (id) => document.getElementById(id);
+
+  const scoreEl = $('score');
+  const strikesEl = $('pips');
+  const estateEl = $('estate');
+  const itemName = $('itemName');
+  const itemDetail = $('itemDetail');
+  const itemValue = $('itemValue');
+  const artEl = $('art');
+  const itemCard = $('itemCard');
+  const timerFill = $('timerFill');
+  const timerText = $('timerText');
+  const feedback = $('feedback');
+  const overlay = $('overlay');
+  const overlayBody = $('overlayBody');
+  const binsEl = $('bins');
+
+  const BIN_LABEL = {
+    Glass: 'Glass & China',
+    Books: 'Books & Paper',
+    Tools: 'Tools & Hardware',
+    Textiles: 'Linens & Textiles'
+  };
+
+  let state = null;
+  let rafId = 0;
+  let tickSecond = null;
+  let roundEnded = false;
+  let overlayOpen = false;
+  let muted = false;
+
+  /* ---------- audio ---------- */
+
+  const Sound = (() => {
+    let ctx = null;
+
+    function ensure() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { ctx = new AC(); } catch (e) { return null; }
+      }
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function blip(freq, dur, type, gain) {
+      if (muted) return;
+      const c = ensure();
+      if (!c) return;
+      const t = c.currentTime;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.03);
+    }
+
+    return {
+      toggle() {
+        muted = !muted;
+        if (!muted) blip(660, 0.07, 'sine', 0.035);
+        return muted;
+      },
+      correct() {
+        blip(660, 0.09, 'sine', 0.045);
+        setTimeout(() => blip(990, 0.11, 'sine', 0.03), 70);
+      },
+      wrong() {
+        blip(190, 0.18, 'sawtooth', 0.045);
+      },
+      strike() {
+        blip(220, 0.24, 'sawtooth', 0.05);
+      },
+      tick() {
+        blip(1050, 0.035, 'square', 0.012);
+      }
+    };
+  })();
+
+  /* ---------- settings ---------- */
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem('ess.settings');
+      if (raw) {
+        const s = JSON.parse(raw);
+        muted = !!s.muted;
+      }
+    } catch (e) { /* private mode / file:// */ }
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem('ess.settings', JSON.stringify({ muted })); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- HUD ---------- */
+
+  function updateHUD() {
+    scoreEl.textContent = '$' + state.score;
+    const pips = strikesEl.querySelectorAll('i');
+    pips.forEach((pip, i) => {
+      pip.classList.toggle('filled', i < state.strikes);
+      pip.classList.toggle('last', i === state.strikes - 1 && state.strikes === 3);
+    });
+    strikesEl.setAttribute('aria-label', state.strikes + ' of 3 strikes');
+    estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
+  }
+
+  /* ---------- item rendering ---------- */
+
+  function renderItem() {
+    const it = state.current;
+    itemName.textContent = it.name;
+    itemDetail.textContent = it.detail;
+    itemValue.textContent = '$' + it.value;
+    artEl.innerHTML = '<svg viewBox="0 0 240 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + (it.svg || '') + '</svg>';
+    artEl.setAttribute('data-cat', it.cat);
+  }
+
+  function animateIn() {
+    itemCard.classList.remove('pop');
+    void itemCard.offsetWidth;
+    itemCard.classList.add('pop');
+    setTimeout(() => itemCard.classList.remove('pop'), 240);
+  }
+
+  function animateBad() {
+    itemCard.classList.remove('bad');
+    void itemCard.offsetWidth;
+    itemCard.classList.add('bad');
+    setTimeout(() => itemCard.classList.remove('bad'), 360);
+  }
+
+  function floatScore(amount) {
+    const el = document.createElement('div');
+    el.className = 'float-score';
+    el.textContent = (amount >= 0 ? '+' : '') + '$' + Math.abs(amount);
+    itemCard.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  }
+
+  /* ---------- timer ---------- */
+
+  function startTimer() {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    tickSecond = null;
+    const limitMs = state.current.limit * 1000;
+    const started = performance.now();
+
+    const tick = () => {
+      if (!state || roundEnded || !state.current) return;
+      const remainingMs = Math.max(0, limitMs - (performance.now() - started));
+      const left = remainingMs / limitMs;
+      timerFill.style.width = (left * 100).toFixed(2) + '%';
+      timerText.textContent = (remainingMs / 1000).toFixed(1) + 's';
+      timerFill.classList.toggle('urgent', remainingMs <= 3000);
+
+      const sec = Math.ceil(remainingMs / 1000);
+      if (sec <= 3 && sec !== tickSecond) {
+        tickSecond = sec;
+        Sound.tick();
+      }
+
+      if (remainingMs <= 0) {
+        onTimeout();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* ---------- game flow ---------- */
+
+  function showItem() {
+    roundEnded = false;
+    renderItem();
+    animateIn();
+    feedback.className = 'feedback neutral';
+    feedback.textContent = 'Pick a bin to sort the item.';
+    startTimer();
+  }
+
+  function newItem() {
+    state.current = L.nextItem(state);
+    showItem();
+  }
+
+  function startGame() {
+    state = L.createGame((Math.random() * 0xffffffff) >>> 0, ITEMS);
+    roundEnded = false;
+    updateHUD();
+    hideOverlay();
+    newItem();
+  }
+
+  function choose(cat) {
+    if (!state || roundEnded) return;
+    if (!state.current) return;
+
+    const before = state.current;
+    const r = L.answer(state, cat);
+
+    if (r.correct) {
+      feedback.className = 'feedback good';
+      feedback.textContent = 'Right bin. +$' + r.gained;
+      Sound.correct();
+      floatScore(r.gained);
+
+      if (state.over || state.estateComplete) {
+        updateHUD();
+        finishRound(state.estateComplete ? 'estate' : 'strike');
+        return;
+      }
+
+      // L.answer already drew the next lot; don't draw a second one.
+      updateHUD();
+      showItem();
+      return;
+    }
+
+    feedback.className = 'feedback bad';
+    feedback.textContent = 'Wrong bin. Strike.';
+    Sound.wrong();
+    animateBad();
+    updateHUD();
+
+    if (state.over) {
+      finishRound('strike');
+      return;
+    }
+
+    // The lot stays on the table: re-arm the clock on the same item.
+    startTimer();
+  }
+
+  function onTimeout() {
+    if (!state || roundEnded) return;
+    const r = L.timeout(state);
+    feedback.className = 'feedback bad';
+    feedback.textContent = 'Too slow. Lot went to the dumpster. Strike.';
+    Sound.strike();
+    animateBad();
+    updateHUD();
+
+    if (state.over) {
+      finishRound('strike');
+      return;
+    }
+
+    state.current = L.nextItem(state);
+    showItem();
+  }
+
+  function finishRound(reason) {
+    if (roundEnded) return;
+    roundEnded = true;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    timerFill.style.width = '0%';
+    timerText.textContent = '0.0s';
+
+    if (reason === 'estate') {
+      showOverlay(resultsHTML());
+    } else {
+      showOverlay(strikeHTML());
+    }
+  }
+
+  function nextEstate() {
+    if (!state || state.over || !state.estateComplete) return;
+    L.startNextEstate(state);
+    updateHUD();
+    showItem();
+    hideOverlay();
+  }
+
+  /* ---------- overlays ---------- */
+
+  function showOverlay(html) {
+    overlayBody.innerHTML = html;
+    overlay.hidden = false;
+    overlayOpen = true;
+    document.body.classList.add('overlay-open');
+    const primary = overlayBody.querySelector('[data-primary]');
+    if (primary) primary.focus();
+  }
+
+  function hideOverlay() {
+    overlay.hidden = true;
+    overlayOpen = false;
+    document.body.classList.remove('overlay-open');
+  }
+
+  function startScreenHTML() {
+    return '<h2 id="overlayTitle">Sort the whole house.</h2>' +
+      '<p>Estate-sale flippers make their margin on speed: right bin, right value, before the clock. ' +
+      'Each estate is 8 lots. A correct sort pays the appraised price; a wrong bin or a timeout costs a strike. ' +
+      'Three strikes and the house is closed.</p>' +
+      '<ul class="rules">' +
+      '<li><strong>Right bin</strong> — pay the appraised price and the next lot appears.</li>' +
+      '<li><strong>Wrong bin</strong> — strike. The lot stays on the table.</li>' +
+      '<li><strong>Timeout</strong> — strike. The lot goes to the dumpster.</li>' +
+      '<li><strong>3 strikes</strong> — the estate is closed.</li>' +
+      '</ul>' +
+      '<div class="stat-grid">' +
+      '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
+      '<div class="stat"><span>Cash</span><strong>Up to $150+</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>3 to lose</strong></div>' +
+      '</div>' +
+      '<div class="btn-row">' +
+      '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
+      '<button class="btn secondary" data-action="rules" type="button">How to play</button>' +
+      '</div>' +
+      '<p class="kbd-hint">Tip: <kbd>1</kbd>–<kbd>4</kbd> sort without the mouse.</p>';
+  }
+
+  function rulesHTML() {
+    return '<h2 id="overlayTitle">How to play</h2>' +
+      '<p>You are at an estate sale with four labeled bins and a clock. Each lot belongs in exactly one bin. ' +
+      'The appraisal on the card is what it will sell for, so sorting it correctly pays you immediately.</p>' +
+      '<ul class="rules">' +
+      '<li><strong>Click a bin, or press 1–4.</strong> The lot moves if the bin matches.</li>' +
+      '<li><strong>Wrong bin</strong> — the lot stays up and you lose a strike.</li>' +
+      '<li><strong>No response before the timer hits zero</strong> — the lot goes to the dumpster and you lose a strike.</li>' +
+      '<li><strong>Three strikes</strong> — the estate closes and your run ends.</li>' +
+      '</ul>' +
+      '<div class="btn-row">' +
+      '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
+      '<button class="btn secondary" data-action="rules" type="button">Back</button>' +
+      '</div>';
+  }
+
+  function resultsHTML() {
+    return '<h2 id="overlayTitle">Estate complete.</h2>' +
+      '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.score + '</strong>. ' +
+      'Every item went to the bin it belonged in.</p>' +
+      '<div class="stat-grid">' +
+      '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
+      '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>0/3</strong></div>' +
+      '</div>' +
+      '<div class="btn-row">' +
+      '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
+      '<button class="btn secondary" data-action="rules" type="button">How to play</button>' +
+      '</div>';
+  }
+
+  function strikeHTML() {
+    return '<h2 id="overlayTitle">House closed.</h2>' +
+      '<p>Three strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
+      '</strong> lots and banked <strong>$' + state.score + '</strong>. ' +
+      'A second estate is one new set of lots away.</p>' +
+      '<div class="stat-grid">' +
+      '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
+      '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>3/3</strong></div>' +
+      '</div>' +
+      '<div class="btn-row">' +
+      '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
+      '<button class="btn secondary" data-action="start" type="button">New run</button>' +
+      '</div>';
+  }
+
+  /* ---------- events ---------- */
+
+  binsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button.bin');
+    if (!btn) return;
+    choose(btn.dataset.cat);
+  });
+
+  overlayBody.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'start') startGame();
+    else if (action === 'restart') startGame();
+    else if (action === 'next') nextEstate();
+    else if (action === 'rules') {
+      overlayBody.innerHTML = rulesHTML();
+      const primary = overlayBody.querySelector('[data-primary]');
+      if (primary) primary.focus();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (overlayOpen) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4) choose(CATS[n - 1]);
+  });
+
+  $('soundBtn').addEventListener('click', () => {
+    muted = Sound.toggle();
+    $('soundBtn').setAttribute('aria-pressed', String(!muted));
+    $('soundBtn').setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
+    saveSettings();
+  });
+
+  $('helpBtn').addEventListener('click', () => {
+    overlayBody.innerHTML = rulesHTML();
+    overlay.hidden = false;
+    overlayOpen = true;
+    document.body.classList.add('overlay-open');
+    const primary = overlayBody.querySelector('[data-primary]');
+    if (primary) primary.focus();
+  });
+
+  $('newRunBtn').addEventListener('click', () => {
+    overlayBody.innerHTML = startScreenHTML();
+    overlay.hidden = false;
+    overlayOpen = true;
+    document.body.classList.add('overlay-open');
+    const primary = overlayBody.querySelector('[data-primary]');
+    if (primary) primary.focus();
+  });
+
+  /* ---------- boot ---------- */
+
+  window.__ess = {
+    get state() { return state; },
+    choose: (cat) => choose(cat),
+    start: startGame
+  };
+
+  loadSettings();
+  $('soundBtn').setAttribute('aria-pressed', String(!muted));
+  CATS.forEach((cat) => {
+    const btn = binsEl.querySelector('button[data-cat="' + cat + '"]');
+    if (btn) btn.disabled = false;
+  });
+  startGame();
+})();

@@ -1,82 +1,128 @@
 const L = require('./logic.js');
+const { ITEMS } = require('./items.js');
 const assert = require('assert');
+
 let passed = 0;
-function test(name, fn) { fn(); passed++; console.log('ok -', name); }
+
+function test(name, fn) {
+  fn();
+  passed++;
+  console.log('ok -', name);
+}
+
+function newGame(seed) {
+  return L.createGame(seed, ITEMS);
+}
+
+function ensureCurrent(s) {
+  if (!s.current) L.nextItem(s);
+  return s.current;
+}
 
 test('fixed seed is deterministic', () => {
-  const run = () => { const s = L.createGame(42); const out = []; for (let i = 0; i < 20; i++) out.push(L.nextItem(s).cat + L.nextItem(s).value); return out; };
+  const run = () => {
+    const s = newGame(42);
+    const out = [];
+    for (let i = 0; i < 20; i++) {
+      out.push(L.nextItem(s).cat + L.nextItem(s).value);
+    }
+    return out;
+  };
   assert.deepStrictEqual(run(), run());
 });
 
 test('item values stay within category range', () => {
-  const s = L.createGame(7);
+  const s = newGame(7);
   for (let i = 0; i < 2000; i++) {
-    const it = L.nextItem(s);
+    const it = ensureCurrent(s);
     const [lo, hi] = L.RANGE[it.cat];
-    assert.ok(it.value >= lo && it.value <= hi, `${it.cat} ${it.value}`);
+    assert.ok(it.value >= lo && it.value <= hi, `${it.cat} out of range: ${it.value}`);
     L.answer(s, it.cat);
+    if (s.estateComplete) L.startNextEstate(s);
   }
 });
 
-test('correct bin scores value and clears item', () => {
-  const s = L.createGame(1);
-  const it = L.nextItem(s);
+test('correct bin scores value and advances to next lot', () => {
+  const s = newGame(1);
+  const it = ensureCurrent(s);
   const r = L.answer(s, it.cat);
   assert.strictEqual(r.correct, true);
   assert.strictEqual(s.score, it.value);
   assert.strictEqual(s.cleared, 1);
-  assert.strictEqual(s.current, null);
+  assert.strictEqual(s.lotsInEstate, 1);
+  assert.notStrictEqual(s.current, it, 'should draw the next lot');
 });
 
 test('wrong bin adds a strike and keeps item', () => {
-  const s = L.createGame(1);
-  const it = L.nextItem(s);
-  const wrong = L.CATS.find(c => c !== it.cat);
-  L.answer(s, wrong);
+  const s = newGame(2);
+  const it = ensureCurrent(s);
+  const wrong = L.CATS.find((c) => c !== it.cat);
+  const r = L.answer(s, wrong);
+  assert.strictEqual(r.correct, false);
+  assert.strictEqual(s.current, it);
   assert.strictEqual(s.strikes, 1);
   assert.strictEqual(s.score, 0);
-  assert.deepStrictEqual(s.current, it);
 });
 
 test('timeout adds a strike and clears item', () => {
-  const s = L.createGame(1);
-  L.nextItem(s);
+  const s = newGame(3);
+  ensureCurrent(s);
   L.timeout(s);
-  assert.strictEqual(s.strikes, 1);
   assert.strictEqual(s.current, null);
+  assert.strictEqual(s.strikes, 1);
+  assert.strictEqual(s.lotsInEstate, 0);
 });
 
-test('third strike ends game and blocks further input', () => {
-  const s = L.createGame(3);
-  for (let i = 0; i < L.MAX_STRIKES; i++) { L.nextItem(s); L.timeout(s); }
+test('third strike ends game and blocks input', () => {
+  const s = newGame(4);
+  for (let i = 0; i < 3; i++) {
+    ensureCurrent(s);
+    L.timeout(s);
+  }
   assert.strictEqual(s.over, true);
+  assert.strictEqual(s.strikes, 3);
   assert.strictEqual(L.nextItem(s), null);
-  const r = L.answer(s, 'Glass');
-  assert.strictEqual(r.correct, false);
-  assert.strictEqual(s.strikes, L.MAX_STRIKES);
+  assert.strictEqual(L.answer(s, 'Glass').correct, false);
 });
 
-test('time limit shrinks but never below 4s', () => {
-  const s = L.createGame(1);
+test('timeLimit starts at 10s and hits the 4s floor', () => {
+  const s = newGame(5);
   assert.strictEqual(L.timeLimit(s), 10);
-  s.cleared = 100;
+  s.lotsInEstate = 100;
   assert.strictEqual(L.timeLimit(s), 4);
 });
 
-test('soak: random play keeps invariants', () => {
+test('300-seed soak preserves invariants and always ends', () => {
   for (let seed = 1; seed <= 300; seed++) {
-    const s = L.createGame(seed * 2654435761);
+    const s = newGame(seed * 2654435761);
     let guard = 0;
+
     while (!s.over && guard++ < 5000) {
-      const it = L.nextItem(s);
-      assert.ok(it && L.CATS.includes(it.cat));
-      assert.ok(s.strikes < L.MAX_STRIKES || s.over);
-      if (L.rand(s) < 0.8) L.answer(s, it.cat); else L.answer(s, L.CATS[Math.floor(L.rand(s) * 4)]);
-      if (!s.over && s.current && L.rand(s) < 0.1) L.timeout(s);
-      assert.ok(s.score >= 0 && s.strikes <= L.MAX_STRIKES);
+      if (s.estateComplete) {
+        L.startNextEstate(s);
+        continue;
+      }
+
+      const it = ensureCurrent(s);
+      assert.ok(it && L.CATS.includes(it.cat), 'current item must be valid');
+
+      const roll = L.rand(s);
+      if (roll < 0.8) {
+        L.answer(s, it.cat);
+      } else if (roll < 0.9) {
+        const wrong = L.CATS.find((c) => c !== it.cat);
+        L.answer(s, wrong);
+      } else {
+        L.timeout(s);
+      }
+
+      if (s.estateComplete) L.startNextEstate(s);
+      assert.ok(s.score >= 0 && s.strikes >= 0 && s.strikes <= L.MAX_STRIKES);
+      assert.ok(s.lotsInEstate <= L.ESTATE_LOTS);
     }
+
     assert.ok(s.over, `seed ${seed} never ended`);
   }
 });
 
-console.log(`\n${passed} tests passed`);
+console.log(`\n${passed}/${passed} tests passed`);

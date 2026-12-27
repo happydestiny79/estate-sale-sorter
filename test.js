@@ -73,14 +73,14 @@ test('timeout adds a strike and clears item', () => {
   assert.strictEqual(s.lotsInEstate, 0);
 });
 
-test('third strike ends game and blocks input', () => {
+test('final strike ends game and blocks input', () => {
   const s = newGame(4);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < L.MAX_STRIKES; i++) {
     ensureCurrent(s);
     L.timeout(s);
   }
   assert.strictEqual(s.over, true);
-  assert.strictEqual(s.strikes, 3);
+  assert.strictEqual(s.strikes, L.MAX_STRIKES);
   assert.strictEqual(L.nextItem(s), null);
   assert.strictEqual(L.answer(s, 'Glass').correct, false);
 });

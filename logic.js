@@ -6,7 +6,7 @@
   'use strict';
 
   const CATS = ['Glass', 'Books', 'Tools', 'Textiles'];
-  const MAX_STRIKES = 3;
+  const MAX_STRIKES = 4;
   const ESTATE_LOTS = 8;
   const RANGE = { Glass: [4, 26], Books: [3, 26], Tools: [6, 36], Textiles: [4, 32] };
 

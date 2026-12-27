@@ -113,14 +113,18 @@
 
   /* ---------- HUD ---------- */
 
+  function loadBest() {
+    try { return parseInt(localStorage.getItem('ess.best'), 10) || 0; } catch (e) { return 0; }
+  }
+
   function updateHUD() {
     scoreEl.textContent = '$' + state.score;
     const pips = strikesEl.querySelectorAll('i');
     pips.forEach((pip, i) => {
       pip.classList.toggle('filled', i < state.strikes);
-      pip.classList.toggle('last', i === state.strikes - 1 && state.strikes === 3);
+      pip.classList.toggle('last', i === state.strikes - 1 && state.strikes === L.MAX_STRIKES);
     });
-    strikesEl.setAttribute('aria-label', state.strikes + ' of 3 strikes');
+    strikesEl.setAttribute('aria-label', state.strikes + ' of ' + L.MAX_STRIKES + ' strikes');
     estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
   }
 
@@ -275,6 +279,8 @@
   function finishRound(reason) {
     if (roundEnded) return;
     roundEnded = true;
+    state.best = Math.max(loadBest(), state.score);
+    try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
     cancelAnimationFrame(rafId);
     rafId = 0;
     timerFill.style.width = '0%';
@@ -316,17 +322,17 @@
     return '<h2 id="overlayTitle">Sort the whole house.</h2>' +
       '<p>Estate-sale flippers make their margin on speed: right bin, right value, before the clock. ' +
       'Each estate is 8 lots. A correct sort pays the appraised price; a wrong bin or a timeout costs a strike. ' +
-      'Three strikes and the house is closed.</p>' +
+      'Four strikes and the house is closed.</p>' +
       '<ul class="rules">' +
       '<li><strong>Right bin</strong> — pay the appraised price and the next lot appears.</li>' +
       '<li><strong>Wrong bin</strong> — strike. The lot stays on the table.</li>' +
       '<li><strong>Timeout</strong> — strike. The lot goes to the dumpster.</li>' +
-      '<li><strong>3 strikes</strong> — the estate is closed.</li>' +
+      '<li><strong>4 strikes</strong> — the estate is closed.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
       '<div class="stat"><span>Cash</span><strong>Up to $150+</strong></div>' +
-      '<div class="stat"><span>Strikes</span><strong>3 to lose</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>4 to lose</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -343,7 +349,7 @@
       '<li><strong>Click a bin, or press 1–4.</strong> The lot moves if the bin matches.</li>' +
       '<li><strong>Wrong bin</strong> — the lot stays up and you lose a strike.</li>' +
       '<li><strong>No response before the timer hits zero</strong> — the lot goes to the dumpster and you lose a strike.</li>' +
-      '<li><strong>Three strikes</strong> — the estate closes and your run ends.</li>' +
+      '<li><strong>Four strikes</strong> — the estate closes and your run ends.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -354,11 +360,11 @@
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.score + '</strong>. ' +
-      'Every item went to the bin it belonged in.</p>' +
+      'Every lot in this estate is sorted.</p>' + bestLine() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
-      '<div class="stat"><span>Strikes</span><strong>0/3</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
@@ -366,15 +372,19 @@
       '</div>';
   }
 
+  function bestLine() {
+    return '<p>Best run: <strong>$' + state.best + '</strong></p>';
+  }
+
   function strikeHTML() {
     return '<h2 id="overlayTitle">House closed.</h2>' +
-      '<p>Three strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
+      '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots and banked <strong>$' + state.score + '</strong>. ' +
-      'A second estate is one new set of lots away.</p>' +
+      'A second estate is one new set of lots away.</p>' + bestLine() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
-      '<div class="stat"><span>Strikes</span><strong>3/3</strong></div>' +
+      '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +

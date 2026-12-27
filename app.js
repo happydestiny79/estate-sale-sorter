@@ -196,8 +196,6 @@
     roundEnded = false;
     renderItem();
     animateIn();
-    feedback.className = 'feedback neutral';
-    feedback.textContent = 'Pick a bin to sort the item.';
     startTimer();
   }
 
@@ -211,6 +209,8 @@
     roundEnded = false;
     updateHUD();
     hideOverlay();
+    feedback.className = 'feedback neutral';
+    feedback.textContent = 'Pick a bin to sort the item.';
     newItem();
   }
 

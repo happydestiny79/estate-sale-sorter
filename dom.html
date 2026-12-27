@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estate Sale Sorter</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #2b2118; color: #f3e9d2; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  h1 { margin: 16px 0 4px; font-size: 1.6rem; }
+  #hud { display: flex; gap: 24px; font-size: 1.1rem; margin-bottom: 12px; }
+  #item { width: 260px; height: 150px; border-radius: 12px; background: #f3e9d2; color: #2b2118; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 1.3rem; }
+  #item small { font-size: 0.9rem; opacity: .7; }
+  #bar { width: 260px; height: 10px; background: #554; border-radius: 5px; margin: 8px 0 16px; overflow: hidden; }
+  #bar div { height: 100%; width: 100%; background: #e0a040; transition: width .1s linear; }
+  #bins { display: grid; grid-template-columns: repeat(2, 130px); gap: 10px; }
+  button.bin { padding: 14px 0; font-size: 1.05rem; border: 0; border-radius: 8px; background: #7a5a3a; color: #fff; cursor: pointer; }
+  button.bin:hover { background: #916c46; }
+  button.bin:disabled { opacity: .4; cursor: default; }
+  #msg { height: 1.4em; margin-top: 12px; }
+  #over { display: none; text-align: center; margin-top: 16px; }
+  #restart { margin-top: 8px; padding: 8px 18px; font-size: 1rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Estate Sale Sorter</h1>
+<div id="hud"><span>Cash: $<b id="score">0</b></span><span>Strikes: <b id="strikes">0</b>/3</span><span>Sorted: <b id="cleared">0</b></span></div>
+<div id="item"><div>Estate lot</div><small>Sorts to a bin. Appraised later: $18</small></div>
+<div id="bar"><div id="fill" style="width: 90.613%;"></div></div>
+<div id="bins"><button class="bin" data-cat="Glass">Glass &amp; China</button><button class="bin" data-cat="Books">Books &amp; Paper</button><button class="bin" data-cat="Tools">Tools &amp; Hardware</button><button class="bin" data-cat="Textiles">Linens &amp; Textiles</button></div>
+<div id="msg"></div>
+<div id="over" style="display: none;"><p>Estate closed. Final cash: $<b id="final"></b></p><button id="restart">Another estate</button></div>
+
+<script src="logic.js"></script>
+<script>
+(function () {
+  const L = window.EstateLogic;
+  const $ = id => document.getElementById(id);
+  const LABEL = { Glass: 'Glass & China', Books: 'Books & Paper', Tools: 'Tools & Hardware', Textiles: 'Linens & Textiles' };
+  let state, startedAt, rafId;
+
+  const binsEl = $('bins');
+  L.CATS.forEach(cat => {
+    const b = document.createElement('button');
+    b.className = 'bin';
+    b.textContent = LABEL[cat];
+    b.dataset.cat = cat;
+    b.onclick = () => choose(cat);
+    binsEl.appendChild(b);
+  });
+
+  function render() {
+    $('score').textContent = state.score;
+    $('strikes').textContent = state.strikes;
+    $('cleared').textContent = state.cleared;
+  }
+
+  function showItem() {
+    const it = L.nextItem(state);
+    if (!it) return endGame();
+    $('item').innerHTML = `<div>Estate lot</div><small>Sorts to a bin. Appraised later: $${it.value}</small>`;
+    startedAt = performance.now();
+    tick();
+  }
+
+  function tick() {
+    cancelAnimationFrame(rafId);
+    const loop = () => {
+      const limitMs = state.current.limit * 1000;
+      const left = Math.max(0, 1 - (performance.now() - startedAt) / limitMs);
+      $('fill').style.width = (left * 100) + '%';
+      if (left <= 0) {
+        L.timeout(state);
+        $('msg').textContent = 'Too slow. Lot went to the dumpster.';
+        render();
+        return state.over ? endGame() : showItem();
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function choose(cat) {
+    if (state.over || !state.current) return;
+    const r = L.answer(state, cat);
+    $('msg').textContent = r.correct ? `Sold +$${r.gained}` : 'Wrong bin. Strike.';
+    render();
+    if (state.over) return endGame();
+    showItem();
+  }
+
+  function endGame() {
+    cancelAnimationFrame(rafId);
+    $('item').innerHTML = '<div>Estate closed</div>';
+    $('fill').style.width = '0%';
+    $('final').textContent = state.score;
+    $('over').style.display = 'block';
+    binsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+  }
+
+  function start() {
+    state = L.createGame((Math.random() * 0xffffffff) >>> 0);
+    $('over').style.display = 'none';
+    binsEl.querySelectorAll('button').forEach(b => b.disabled = false);
+    $('msg').textContent = '';
+    render();
+    showItem();
+  }
+
+  $('restart').onclick = start;
+  start();
+})();
+</script>
+
+
+</body></html>

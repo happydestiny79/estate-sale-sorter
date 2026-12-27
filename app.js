@@ -461,4 +461,10 @@
     if (btn) btn.disabled = false;
   });
   startGame();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();

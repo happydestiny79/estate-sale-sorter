@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4e9d7">
+  <title>Estate Sale Sorter</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='4' y='4' width='40' height='40' rx='12' fill='%23c9964e'/%3E%3Cpath d='M14 33V19l10-7 10 7v14' fill='none' stroke='%23f6ead4' stroke-width='3.2' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='27' r='3.2' fill='%23f6ead4'/%3E%3C/svg%3E">
+  <meta name="description" content="Sort estate-sale lots into the right bins before the clock runs out. Fast hands, good instincts, four strikes.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Estate Sorter">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img">
+            <rect x="4" y="4" width="40" height="40" rx="12" fill="#c9964e"/>
+            <path d="M14 33V19l10-7 10 7v14" fill="none" stroke="#f6ead4" stroke-width="3.2" stroke-linejoin="round"/>
+            <circle cx="24" cy="27" r="3.2" fill="#f6ead4"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>Estate Sale Sorter</h1>
+          <p>Sort the lot. Save the cash.</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="soundBtn" class="icon-btn" type="button" aria-pressed="true" aria-label="Mute sound" title="Mute sound">♪</button>
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="How to play" title="How to play">?</button>
+      </div>
+    </header>
+
+    <div class="hud">
+      <div class="pill">
+        <span class="pill-label">Cash</span>
+        <strong id="score">$0</strong>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Strikes</span>
+        <span class="pips" id="pips" aria-label="0 of 4 strikes">
+          <i></i><i></i><i></i><i></i>
+        </span>
+      </div>
+      <div class="pill">
+        <span class="pill-label">Estate</span>
+        <strong id="estate">1 · 0/8</strong>
+      </div>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="item-card" id="itemCard">
+        <div class="art" id="art"></div>
+        <div class="item-info">
+          <h2 id="itemName">Loading lot…</h2>
+          <p id="itemDetail"></p>
+          <div class="value-row">
+            <span>Appraised</span>
+            <strong id="itemValue">$0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer">
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        <span id="timerText">10.0s</span>
+      </div>
+
+      <div class="feedback" id="feedback" aria-live="polite">Pick a bin to sort the item.</div>
+    </main>
+
+    <section class="bins" id="bins" aria-label="Sorting bins">
+      <button class="bin" data-cat="Glass" type="button">
+        <span class="bin-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M9 7h14l-2.4 16a3 3 0 0 1-3 2.6H14.4a3 3 0 0 1-3-2.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 11h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="bin-text"><strong>Glass &amp; China</strong><small>Glass, ceramics</small></span>
+      </button>
+      <button class="bin" data-cat="Books" type="button">
+        <span class="bin-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M6 7h9a3 3 0 0 1 3 3v16H9a3 3 0 0 1-3-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 7h-9a3 3 0 0 0-3 3v16h9a3 3 0 0 0 3-3Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+        </span>
+        <span class="bin-text"><strong>Books &amp; Paper</strong><small>Books, maps, paper</small></span>
+      </button>
+      <button class="bin" data-cat="Tools" type="button">
+        <span class="bin-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><circle cx="11" cy="11" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M14 14l12 12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="26" cy="26" r="3" fill="currentColor"/></svg>
+        </span>
+        <span class="bin-text"><strong>Tools &amp; Hardware</strong><small>Tools, hardware</small></span>
+      </button>
+      <button class="bin" data-cat="Textiles" type="button">
+        <span class="bin-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M7 8h18l-3 16a3 3 0 0 1-3 2.6H13a3 3 0 0 1-3-2.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M11 12h10M11 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </span>
+        <span class="bin-text"><strong>Linens &amp; Textiles</strong><small>Fabric, linens</small></span>
+      </button>
+    </section>
+
+    <footer class="foot">
+      <span>4 strikes closes the house.</span>
+      <button id="newRunBtn" class="link-btn" type="button">New run</button>
+    </footer>
+  </div>
+
+  <div class="overlay" id="overlay" hidden>
+    <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+      <div id="overlayBody"></div>
+    </div>
+  </div>
+
+  <script src="items.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js?v=5"></script>
+</body>
+</html>

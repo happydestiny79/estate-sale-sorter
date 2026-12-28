@@ -28,6 +28,9 @@
       score: 0,
       strikes: 0,
       cleared: 0,
+      rivalWins: 0,
+      rivalCash: 0,
+      hotFinds: 0,
       combo: 0,
       bestCombo: 0,
       estate: 1,
@@ -52,23 +55,45 @@
     return 1;
   }
 
-  function nextItem(state) {
-    if (state.over || state.estateComplete) return null;
+  // Chance a rival collector snipes the next lot before the player sees it.
+  function snipeChance(state) {
+    return Math.min(0.25, 0.04 + (state.estate - 1) * 0.02);
+  }
 
+  // Hot finds: rare lots that pay HOT_MULT times their normal appraisal.
+  const HOT_CHANCE = 0.1;
+  const HOT_MULT = 3;
+
+  function drawLot(state) {
     let cat = CATS[Math.floor(rand(state) * CATS.length)];
     if (state.current && cat === state.current.cat) {
       const others = CATS.filter(c => c !== cat);
       cat = others[Math.floor(rand(state) * others.length)];
     }
-
     const pool = state.items[cat];
     if (!pool || !pool.length) throw new Error('No items for category: ' + cat);
     const def = pool[Math.floor(rand(state) * pool.length)];
     const range = RANGE[cat];
-    const value = Math.max(range[0], Math.min(range[1], Math.round(def.base * (0.85 + rand(state) * 0.3))));
-    const limit = timeLimit(state);
+    let value = Math.max(range[0], Math.min(range[1], Math.round(def.base * (0.85 + rand(state) * 0.3))));
+    const hot = rand(state) < HOT_CHANCE;
+    if (hot) value *= HOT_MULT;
+    return { def, cat, value, hot };
+  }
 
-    state.current = Object.assign({}, def, { cat, value, limit });
+  function nextItem(state) {
+    if (state.over || state.estateComplete) return null;
+
+    let lot = drawLot(state);
+    // A rival can grab the lot before it reaches the table. Sniped lots don't count toward the estate.
+    while (rand(state) < snipeChance(state)) {
+      state.rivalWins++;
+      state.rivalCash += lot.value;
+      state.lastSnipe = { name: lot.def.name, value: lot.value, hot: lot.hot };
+      lot = drawLot(state);
+    }
+
+    const limit = timeLimit(state);
+    state.current = Object.assign({}, lot.def, { cat: lot.cat, value: lot.value, hot: lot.hot, limit });
     return state.current;
   }
 
@@ -93,6 +118,7 @@
       const gained = Math.max(1, Math.round(it.value * mult * bonus));
 
       state.score += gained;
+      if (it.hot) state.hotFinds++;
       state.estateCash += gained;
       state.cleared++;
       state.lotsInEstate++;
@@ -160,7 +186,7 @@
 
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
-    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand
+    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

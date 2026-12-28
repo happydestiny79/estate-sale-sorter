@@ -36,7 +36,8 @@ test('item values stay within category range', () => {
   for (let i = 0; i < 2000; i++) {
     const it = ensureCurrent(s);
     const [lo, hi] = L.RANGE[it.cat];
-    assert.ok(it.value >= lo && it.value <= hi, `${it.cat} out of range: ${it.value}`);
+    if (it.hot) assert.ok(it.value >= lo * L.HOT_MULT && it.value <= hi * L.HOT_MULT, `hot ${it.cat}: ${it.value}`);
+    else assert.ok(it.value >= lo && it.value <= hi, `${it.cat} out of range: ${it.value}`);
     L.answer(s, it.cat);
     if (s.estateComplete) L.startNextEstate(s);
   }
@@ -123,6 +124,33 @@ test('300-seed soak preserves invariants and always ends', () => {
 
     assert.ok(s.over, `seed ${seed} never ended`);
   }
+});
+
+test('rival snipes are counted and never count toward the estate', () => {
+  const s = newGame(11);
+  for (let i = 0; i < 300 && !s.over; i++) {
+    const before = s.lotsInEstate;
+    L.nextItem(s);
+    assert.strictEqual(s.lotsInEstate, before);
+    if (s.over) break;
+    L.answer(s, s.current.cat);
+    if (s.estateComplete) L.startNextEstate(s);
+  }
+  assert.ok(s.rivalWins > 0, 'expected some snipes over 300 lots');
+  assert.ok(s.rivalCash > 0);
+});
+
+test('hot finds pay HOT_MULT and are counted', () => {
+  const s = newGame(21);
+  let hotSeen = 0;
+  for (let i = 0; i < 1000 && !s.over; i++) {
+    const it = ensureCurrent(s);
+    const r = L.answer(s, it.cat);
+    if (it.hot) { hotSeen++; assert.ok(r.gained >= it.value); }
+    if (s.estateComplete) L.startNextEstate(s);
+  }
+  assert.strictEqual(s.hotFinds, hotSeen);
+  assert.ok(hotSeen > 0);
 });
 
 console.log(`\n${passed}/${passed} tests passed`);

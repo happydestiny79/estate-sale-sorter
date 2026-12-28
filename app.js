@@ -132,7 +132,13 @@
 
   function renderItem() {
     const it = state.current;
-    itemName.textContent = it.name;
+    itemName.textContent = (it.hot ? 'HOT FIND · ' : '') + it.name;
+    if (state.lastSnipe) {
+      const sn = state.lastSnipe;
+      feedback.className = 'feedback bad';
+      feedback.textContent = 'A rival grabbed the ' + sn.name + ' ($' + sn.value + ') before you.';
+      state.lastSnipe = null;
+    }
     itemDetail.textContent = it.detail;
     itemValue.textContent = '$' + it.value;
     artEl.innerHTML = '<svg viewBox="0 0 240 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + (it.svg || '') + '</svg>';

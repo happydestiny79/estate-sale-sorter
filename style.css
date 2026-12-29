@@ -281,6 +281,26 @@ body.overlay-open { overflow: hidden; }
   color: var(--ink-soft);
 }
 
+.timer.rush #timerText { color: #8a6420; }
+
+.rush-tag {
+  flex: 0 0 auto;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #7a5418;
+  background: #f3dfae;
+  border: 1px solid #d9b76a;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.timer.rush .timer-fill {
+  background: linear-gradient(90deg, #b8862f, #e8c06a);
+}
+
+#rivalPill strong { color: var(--rust); }
+
 .feedback {
   min-height: 1.7em;
   margin-top: 8px;
@@ -575,8 +595,12 @@ kbd {
   .stage { padding: 13px; border-radius: 20px; }
   .brand-mark { width: 40px; height: 40px; }
   .brand-text p { display: none; }
-  .pill { padding: 8px 10px 9px; }
+  .pill { padding: 6px 6px 7px; }
+  .pill-label { font-size: 0.58rem; letter-spacing: 0.04em; }
   .pill strong { font-size: 1rem; }
+  .pips { gap: 4px; min-height: 16px; }
+  .pips i { width: 10px; height: 10px; }
+  .hud { gap: 6px; margin-top: 14px; }
   .overlay-card { padding: 20px; border-radius: 20px; }
   .stat-grid { grid-template-columns: 1fr 1fr; }
 }

@@ -173,4 +173,19 @@ test('combo multiplier escalates at 3 and 6 in a row', () => {
   }
 });
 
+test('rush picks are tallied and wrong picks do not count', () => {
+  const s = newGame(51);
+  const it = ensureCurrent(s);
+  const r = L.answer(s, it.cat, it.limit * 500 - 1);
+  assert.ok(r.correct);
+  assert.ok(r.bonus > 1);
+  assert.strictEqual(s.rushes, 1);
+  assert.strictEqual(L.summary(s).rushes, 1);
+
+  const it2 = ensureCurrent(s);
+  const wrong = L.CATS.find((c) => c !== it2.cat);
+  L.answer(s, wrong);
+  assert.strictEqual(s.rushes, 1);
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

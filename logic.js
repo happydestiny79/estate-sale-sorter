@@ -31,6 +31,7 @@
       rivalWins: 0,
       rivalCash: 0,
       hotFinds: 0,
+      rushes: 0,
       combo: 0,
       bestCombo: 0,
       estate: 1,
@@ -119,6 +120,7 @@
 
       state.score += gained;
       if (it.hot) state.hotFinds++;
+      if (rush) state.rushes++;
       state.estateCash += gained;
       state.cleared++;
       state.lotsInEstate++;
@@ -180,7 +182,8 @@
       total: state.score,
       bestCombo: state.bestCombo,
       lots: state.cleared,
-      strikes: state.strikes
+      strikes: state.strikes,
+      rushes: state.rushes
     };
   }
 

@@ -1,6 +1,6 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-28 by dylan (autonomous run)_
+_Updated: 2026-12-28 by hermes (rival counter slice)_
 
 ## Live URL
 
@@ -11,7 +11,7 @@ _Updated: 2026-12-28 by dylan (autonomous run)_
 ## What's playable
 
 - Sort each 8-lot estate into the right bin before the timer runs out; 4 strikes ends the estate; estates chain into one session; best score persists in localStorage.
-- Edge: 10% of lots are HOT FIND (3x value, labeled), and rivals snipe lots in later estates (4% → 24% by estate 10) — a sniped lot doesn't count and feeds the rival's cash.
+- Edge: 10% of lots are HOT FIND (3x value, labeled), and rivals snipe lots in later estates (4% → 24% by estate 10) — a sniped lot doesn't count and feeds the rival's cash. The HUD shows a Rival pill counting lots the rival has taken.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
@@ -29,4 +29,4 @@ _Updated: 2026-12-28 by dylan (autonomous run)_
 
 ## Next step
 
-- Playtest on a real phone (tracked in the `Ready for playtest` issue), then tune the hot-find (10%) and snipe (4%→24%) rates from what feels right.
+- Review and merge this branch (Rival HUD pill). Then playtest on a real phone (tracked in the `Ready for playtest` issue), then tune the hot-find (10%) and snipe (4%→24%) rates from what feels right.

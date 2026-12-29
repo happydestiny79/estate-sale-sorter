@@ -12,6 +12,7 @@
   const $ = (id) => document.getElementById(id);
 
   const scoreEl = $('score');
+  const rivalEl = $('rival');
   const strikesEl = $('pips');
   const estateEl = $('estate');
   const itemName = $('itemName');
@@ -119,6 +120,7 @@
 
   function updateHUD() {
     scoreEl.textContent = '$' + state.score;
+    rivalEl.textContent = String(state.rivalWins);
     const pips = strikesEl.querySelectorAll('i');
     pips.forEach((pip, i) => {
       pip.classList.toggle('filled', i < state.strikes);

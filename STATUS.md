@@ -12,21 +12,24 @@ _Updated: 2026-12-28 by dylan (autonomous run)_
 
 - Sort each 8-lot estate into the right bin before the timer runs out; 4 strikes ends the estate; estates chain into one session; best score persists in localStorage.
 - Edge: 10% of lots are HOT FIND (3x value, labeled), and rivals snipe lots in later estates (4% → 24% by estate 10) — a sniped lot doesn't count and feeds the rival's cash.
+- Feedback is legible: a combo chip appears at 3+ in a row, and correct picks show the multiplier (×1.5/×2), RUSH (+25% under half-time), and the combo count.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- `node test.js`: 10/10 (8 original + rival snipe + hot-find tests; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak).
-- `node sim.js`: balance profile — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224 (up from 57/140/174/195 before the edge slice).
+- `node test.js`: 12/12 (10 original + rush + combo-multiplier tests; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds).
+- `node sim.js`: no-rush baseline — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224.
+- Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
+- Rush is live in the UI now (elapsed time is passed to the logic). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.
 - CI: `.github/workflows/ci.yml` runs `node test.js` and `node sim.js` on PR/push.
 - Full loop: played start-to-finish in Chromium at 390×844 and 1440×900 (local build). Live re-check runs after the Pages deploy and is recorded in the `Ready for playtest` issue.
 
 ## Known bugs
 
-- None known in the logic/tests.
+- Rush is live in the UI but the sweep above is the no-rush baseline; the all-rush figure is a worst case, not the expected player mix. Pacing needs a playtest tune.
 - Real-device install prompt, hardware touch, and feel/pacing are not device- or human-playtested.
 
 ## Next step
 
-- Playtest on a real phone (tracked in the `Ready for playtest` issue), then tune the hot-find (10%) and snipe (4%→24%) rates from what feels right.
+- Playtest on a real phone (tracked in the `Ready for playtest` issue); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right.

@@ -25,6 +25,9 @@
   const overlay = $('overlay');
   const overlayBody = $('overlayBody');
   const binsEl = $('bins');
+  const timerEl = $('timer');
+  const rushTag = $('rushTag');
+  const rivalEl = $('rival');
 
   const BIN_LABEL = {
     Glass: 'Glass & China',
@@ -38,7 +41,10 @@
   let tickSecond = null;
   let roundEnded = false;
   let overlayOpen = false;
+  let overlayBackHTML = null;
   let muted = false;
+  let remainingMs = null;
+  let pausedForOverlay = false;
 
   /* ---------- audio ---------- */
 
@@ -126,6 +132,7 @@
     });
     strikesEl.setAttribute('aria-label', state.strikes + ' of ' + L.MAX_STRIKES + ' strikes');
     estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
+    rivalEl.textContent = String(state.rivalWins);
     const comboPill = $('comboPill');
     comboPill.hidden = state.combo < 3;
     $('combo').textContent = '×' + state.combo;
@@ -172,28 +179,35 @@
 
   /* ---------- timer ---------- */
 
-  function startTimer() {
+  function startTimer(initialRemaining) {
     cancelAnimationFrame(rafId);
     rafId = 0;
     tickSecond = null;
+    itemAt = performance.now();
     const limitMs = state.current.limit * 1000;
     const started = performance.now();
+    const budget = initialRemaining == null ? limitMs : Math.max(0, Math.min(initialRemaining, limitMs));
+    remainingMs = budget;
 
     const tick = () => {
       if (!state || roundEnded || !state.current) return;
-      const remainingMs = Math.max(0, limitMs - (performance.now() - started));
-      const left = remainingMs / limitMs;
+      const remaining = Math.max(0, budget - (performance.now() - started));
+      remainingMs = remaining;
+      const left = remaining / limitMs;
       timerFill.style.width = (left * 100).toFixed(2) + '%';
-      timerText.textContent = (remainingMs / 1000).toFixed(1) + 's';
-      timerFill.classList.toggle('urgent', remainingMs <= 3000);
+      timerText.textContent = (remaining / 1000).toFixed(1) + 's';
+      const isRush = remaining > 0 && remaining < limitMs * 0.5;
+      timerEl.classList.toggle('rush', isRush);
+      rushTag.hidden = !isRush;
+      timerFill.classList.toggle('urgent', remaining <= 3000);
 
-      const sec = Math.ceil(remainingMs / 1000);
+      const sec = Math.ceil(remaining / 1000);
       if (sec <= 3 && sec !== tickSecond) {
         tickSecond = sec;
         Sound.tick();
       }
 
-      if (remainingMs <= 0) {
+      if (remaining <= 0) {
         onTimeout();
         return;
       }
@@ -203,13 +217,25 @@
     rafId = requestAnimationFrame(tick);
   }
 
+  function pauseTimer() {
+    if (!state || roundEnded || !state.current || rafId === 0) return;
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    pausedForOverlay = true;
+  }
+
+  function resumeTimer() {
+    if (!pausedForOverlay || !state || roundEnded || !state.current) return;
+    pausedForOverlay = false;
+    startTimer(remainingMs);
+  }
+
   /* ---------- game flow ---------- */
 
   let itemAt = 0;
 
   function showItem() {
     roundEnded = false;
-    itemAt = performance.now();
     renderItem();
     animateIn();
     startTimer();
@@ -223,6 +249,7 @@
   function startGame() {
     state = L.createGame((Math.random() * 0xffffffff) >>> 0, ITEMS);
     roundEnded = false;
+    pausedForOverlay = false;
     updateHUD();
     hideOverlay();
     feedback.className = 'feedback neutral';
@@ -301,6 +328,8 @@
     rafId = 0;
     timerFill.style.width = '0%';
     timerText.textContent = '0.0s';
+    timerEl.classList.remove('rush');
+    rushTag.hidden = true;
 
     if (reason === 'estate') {
       showOverlay(resultsHTML());
@@ -312,6 +341,7 @@
   function nextEstate() {
     if (!state || state.over || !state.estateComplete) return;
     L.startNextEstate(state);
+    pausedForOverlay = false;
     updateHUD();
     showItem();
     hideOverlay();
@@ -319,7 +349,9 @@
 
   /* ---------- overlays ---------- */
 
-  function showOverlay(html) {
+  function openOverlay(html, backHTML = null) {
+    if (!overlayOpen) pauseTimer();
+    overlayBackHTML = backHTML;
     overlayBody.innerHTML = html;
     overlay.hidden = false;
     overlayOpen = true;
@@ -328,10 +360,16 @@
     if (primary) primary.focus();
   }
 
+  function showOverlay(html) {
+    openOverlay(html);
+  }
+
   function hideOverlay() {
     overlay.hidden = true;
     overlayOpen = false;
+    overlayBackHTML = null;
     document.body.classList.remove('overlay-open');
+    if (pausedForOverlay) resumeTimer();
   }
 
   function startScreenHTML() {
@@ -343,7 +381,10 @@
       '<li><strong>Right bin</strong> — pay the appraised price and the next lot appears.</li>' +
       '<li><strong>Wrong bin</strong> — strike. The lot stays on the table.</li>' +
       '<li><strong>Timeout</strong> — strike. The lot goes to the dumpster.</li>' +
-      '<li><strong>4 strikes</strong> — the estate is closed.</li>' +
+      '<li><strong>4 strikes</strong> — the run ends.</li>' +
+      '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
+      '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
+      '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
@@ -352,7 +393,7 @@
       '</div>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
-      '<button class="btn secondary" data-action="rules" type="button">How to play</button>' +
+      '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
       '</div>' +
       '<p class="kbd-hint">Tip: <kbd>1</kbd>–<kbd>4</kbd> sort without the mouse.</p>';
   }
@@ -366,25 +407,29 @@
       '<li><strong>Wrong bin</strong> — the lot stays up and you lose a strike.</li>' +
       '<li><strong>No response before the timer hits zero</strong> — the lot goes to the dumpster and you lose a strike.</li>' +
       '<li><strong>Four strikes</strong> — the estate closes and your run ends.</li>' +
+      '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
+      '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
+      '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
-      '<button class="btn secondary" data-action="rules" type="button">Back</button>' +
+      '<button class="btn secondary" data-action="back" type="button">Back</button>' +
       '</div>';
   }
 
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
-      '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.score + '</strong>. ' +
-      'Every lot in this estate is sorted.</p>' + bestLine() +
+      '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bestLine() +
       '<div class="stat-grid">' +
-      '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
-      '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
+      '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
+      '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
+      '<div class="stat"><span>Rushes</span><strong>' + state.rushes + '</strong></div>' +
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
-      '<button class="btn secondary" data-action="rules" type="button">How to play</button>' +
+      '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
       '</div>';
   }
 
@@ -395,11 +440,12 @@
   function strikeHTML() {
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
-      '</strong> lots and banked <strong>$' + state.score + '</strong>. ' +
-      'A second estate is one new set of lots away.</p>' + bestLine() +
+      '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
+      'A new run starts with a fresh house.</p>' + bestLine() +
       '<div class="stat-grid">' +
-      '<div class="stat"><span>Cash</span><strong>$' + state.score + '</strong></div>' +
-      '<div class="stat"><span>Sorted</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
+      '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
+      '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
+      '<div class="stat"><span>Rushes</span><strong>' + state.rushes + '</strong></div>' +
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
@@ -423,10 +469,15 @@
     if (action === 'start') startGame();
     else if (action === 'restart') startGame();
     else if (action === 'next') nextEstate();
-    else if (action === 'rules') {
-      overlayBody.innerHTML = rulesHTML();
-      const primary = overlayBody.querySelector('[data-primary]');
-      if (primary) primary.focus();
+    else if (action === 'how') {
+      openOverlay(rulesHTML(), overlayBody.innerHTML);
+    } else if (action === 'back') {
+      if (overlayBackHTML) {
+        const html = overlayBackHTML;
+        openOverlay(html, null);
+      } else {
+        hideOverlay();
+      }
     }
   });
 
@@ -445,21 +496,11 @@
   });
 
   $('helpBtn').addEventListener('click', () => {
-    overlayBody.innerHTML = rulesHTML();
-    overlay.hidden = false;
-    overlayOpen = true;
-    document.body.classList.add('overlay-open');
-    const primary = overlayBody.querySelector('[data-primary]');
-    if (primary) primary.focus();
+    openOverlay(rulesHTML());
   });
 
   $('newRunBtn').addEventListener('click', () => {
-    overlayBody.innerHTML = startScreenHTML();
-    overlay.hidden = false;
-    overlayOpen = true;
-    document.body.classList.add('overlay-open');
-    const primary = overlayBody.querySelector('[data-primary]');
-    if (primary) primary.focus();
+    openOverlay(startScreenHTML());
   });
 
   /* ---------- boot ---------- */

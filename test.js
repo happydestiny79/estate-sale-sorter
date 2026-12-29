@@ -153,4 +153,24 @@ test('hot finds pay HOT_MULT and are counted', () => {
   assert.ok(hotSeen > 0);
 });
 
+test('rush bonus applies under half the time limit', () => {
+  const s = newGame(31);
+  const it = ensureCurrent(s);
+  const r = L.answer(s, it.cat, it.limit * 500 - 1);
+  assert.ok(r.correct);
+  assert.ok(r.bonus > 1, 'expected rush bonus');
+  assert.strictEqual(r.gained, Math.max(1, Math.round(it.value * r.mult * r.bonus)));
+});
+
+test('combo multiplier escalates at 3 and 6 in a row', () => {
+  const s = newGame(41);
+  for (let i = 0; i < 6; i++) {
+    const it = ensureCurrent(s);
+    const r = L.answer(s, it.cat);
+    assert.ok(r.correct);
+    if (i === 2) assert.strictEqual(r.mult, 1.5, 'combo 3 should be x1.5');
+    if (i === 5) assert.strictEqual(r.mult, 2, 'combo 6 should be x2');
+  }
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

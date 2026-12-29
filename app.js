@@ -126,6 +126,9 @@
     });
     strikesEl.setAttribute('aria-label', state.strikes + ' of ' + L.MAX_STRIKES + ' strikes');
     estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
+    const comboPill = $('comboPill');
+    comboPill.hidden = state.combo < 3;
+    $('combo').textContent = '×' + state.combo;
   }
 
   /* ---------- item rendering ---------- */
@@ -202,8 +205,11 @@
 
   /* ---------- game flow ---------- */
 
+  let itemAt = 0;
+
   function showItem() {
     roundEnded = false;
+    itemAt = performance.now();
     renderItem();
     animateIn();
     startTimer();
@@ -229,11 +235,15 @@
     if (!state.current) return;
 
     const before = state.current;
-    const r = L.answer(state, cat);
+    const r = L.answer(state, cat, performance.now() - itemAt);
 
     if (r.correct) {
       feedback.className = 'feedback good';
-      feedback.textContent = 'Right bin. +$' + r.gained;
+      let msg = 'Right bin. +$' + r.gained;
+      if (r.mult > 1) msg += ' · ×' + r.mult;
+      if (r.bonus > 1) msg += ' · RUSH';
+      if (r.combo >= 3) msg += ' · combo ×' + r.combo;
+      feedback.textContent = msg;
       Sound.correct();
       floatScore(r.gained);
 

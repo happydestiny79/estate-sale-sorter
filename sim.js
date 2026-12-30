@@ -8,6 +8,7 @@ const L = require('./logic.js');
 
 function run(seed, acc) {
   const s = L.createGame(seed, ITEMS);
+  s.bounty = null; // keep the balance sim on pure sorting
   L.nextItem(s);
   let turns = 0;
   while (!s.over && !s.estateComplete && turns++ < 2000) {

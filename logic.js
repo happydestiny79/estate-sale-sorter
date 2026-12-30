@@ -22,7 +22,7 @@
 
   function createGame(seed, items) {
     if (!items) throw new Error('createGame(seed, items): items are required');
-    return {
+    const state = {
       rng: (seed >>> 0) || 0x9e3779b9,
       items,
       score: 0,
@@ -37,12 +37,18 @@
       estate: 1,
       lotsInEstate: 0,
       estateCash: 0,
+      estateStrikes: 0,
+      estateHot: 0,
+      estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
+      bounty: null,
       over: false,
       estateComplete: false,
       current: null,
       lastResult: null,
       stats: { correct: 0, wrong: 0, timeout: 0 }
     };
+    state.bounty = makeBounty(state);
+    return state;
   }
 
   // 10s on the first lot, easing down to a 4s floor as the run goes on.
@@ -64,6 +70,43 @@
   // Hot finds: rare lots that pay HOT_MULT times their normal appraisal.
   const HOT_CHANCE = 0.1;
   const HOT_MULT = 3;
+
+  // One bounty per estate, cycling through the pool. Completed bounties pay a bonus.
+  const BOUNTIES = [
+    { id: 'hot', text: 'Sort 1 HOT FIND lot', target: 1, reward: 50,
+      check: (s) => s.estateHot >= 1 },
+    { id: 'clean', text: 'Clear the estate with no strikes', target: 1, reward: 100,
+      check: (s) => s.estateStrikes === 0 && s.lotsInEstate >= ESTATE_LOTS },
+    { id: 'tools', text: 'Sort 3 Tools lots', target: 3, reward: 60,
+      check: (s) => s.estateCounts.Tools >= 3 },
+    { id: 'volume', text: 'Sort 7 of 8 lots', target: 7, reward: 80,
+      check: (s) => s.lotsInEstate >= 7 }
+  ];
+
+  function makeBounty(state) {
+    const def = BOUNTIES[(state.estate - 1) % BOUNTIES.length];
+    return { id: def.id, text: def.text, target: def.target, reward: def.reward, check: def.check, progress: 0, done: false };
+  }
+
+  function checkBounty(state) {
+    if (!state.bounty || state.bounty.done) return 0;
+    if (state.bounty.check(state)) {
+      state.bounty.done = true;
+      state.score += state.bounty.reward;
+      state.estateCash += state.bounty.reward;
+      return state.bounty.reward;
+    }
+    return 0;
+  }
+
+  function bountyProgress(state) {
+    if (!state.bounty) return 0;
+    const b = state.bounty;
+    if (b.id === 'hot') return Math.min(b.target, state.estateHot);
+    if (b.id === 'tools') return Math.min(b.target, state.estateCounts.Tools);
+    if (b.id === 'volume') return Math.min(b.target, state.lotsInEstate);
+    return b.done ? b.target : 0;
+  }
 
   function drawLot(state) {
     let cat = CATS[Math.floor(rand(state) * CATS.length)];
@@ -100,6 +143,7 @@
 
   function strike(state) {
     state.strikes++;
+    state.estateStrikes++;
     state.combo = 0;
     if (state.strikes >= MAX_STRIKES) state.over = true;
   }
@@ -124,22 +168,21 @@
       state.estateCash += gained;
       state.cleared++;
       state.lotsInEstate++;
+      state.estateCounts[it.cat]++;
+      if (it.hot) state.estateHot++;
       state.combo = newCombo;
       state.bestCombo = Math.max(state.bestCombo, newCombo);
       state.stats.correct++;
 
       state.current = null;
+      const bountyReward = checkBounty(state);
+      const complete = state.lotsInEstate >= ESTATE_LOTS;
+      if (complete) state.estateComplete = true;
       state.lastResult = {
         correct: true, gained, value: it.value, mult, bonus, combo: newCombo,
-        reason: 'correct', strikes: state.strikes, over: false, estateComplete: false
+        bountyReward, reason: 'correct', strikes: state.strikes, over: false, estateComplete: complete
       };
-
-      if (state.lotsInEstate >= ESTATE_LOTS) {
-        state.estateComplete = true;
-        state.lastResult.estateComplete = true;
-      } else {
-        nextItem(state);
-      }
+      if (!complete) nextItem(state);
       return state.lastResult;
     }
 
@@ -170,6 +213,10 @@
     state.lotsInEstate = 0;
     state.estateCash = 0;
     state.combo = 0;
+    state.estateStrikes = 0;
+    state.estateHot = 0;
+    state.estateCounts = { Glass: 0, Books: 0, Tools: 0, Textiles: 0 };
+    state.bounty = makeBounty(state);
     state.estateComplete = false;
     state.current = null;
     return nextItem(state);
@@ -183,13 +230,15 @@
       bestCombo: state.bestCombo,
       lots: state.cleared,
       strikes: state.strikes,
-      rushes: state.rushes
+      rushes: state.rushes,
+      bountyReward: state.bounty && state.bounty.done ? state.bounty.reward : 0
     };
   }
 
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
-    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT
+    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT,
+    BOUNTIES, makeBounty, bountyProgress
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -331,6 +331,22 @@ body.overlay-open { overflow: hidden; }
 
 #boostBtn:disabled { color: var(--ink-soft); opacity: 0.45; }
 
+.daily-card {
+  margin: 14px 0 4px;
+  padding: 12px;
+  border: 2px solid #8a6420;
+  border-radius: 14px;
+  background: #fff4dd;
+}
+
+.daily-title {
+  margin: 0 0 4px;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a6420;
+}
+
 .badge-block {
   margin: 14px 0 4px;
   padding: 12px;

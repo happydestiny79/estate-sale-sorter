@@ -15,13 +15,14 @@ _Updated: 2026-12-30 by dylan (autonomous run)_
 - Feedback is legible: a combo chip appears at 3+ in a row, and correct picks show the multiplier (×1.5/×2), RUSH (+25% under half-time), and the combo count. The timer turns gold and shows a RUSH chip while the pick is under half the limit.
 - Results split estate cash from run total and tally rushes, so a playtest can see how much of a score came from speed versus volume.
 - Each estate has a bounty, announced in a toast: sort 1 HOT FIND, clear the estate with no strikes, sort 3 Tools lots, or sort 7 of 8. Completing it pays a $50–$100 bonus and appears on the results card.
+- Every fifth estate is a RIVAL ESTATE: the rival’s snipe chance rises 15 points and the bounty reward doubles. The toast and results card flag it.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- `node test.js`: 17/17 (13 previous + rush tally + 4 bounty tests: cycling/reset, volume at 7, clean pay, clean lost after a strike; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers).
+- `node test.js`: 18/18 (17 previous + rival-estate test: every fifth estate flags, doubles the bounty, and raises the snipe chance; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail.)
 - `node sim.js`: no-rush baseline — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.

@@ -41,6 +41,7 @@
       estateHot: 0,
       estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
       bounty: null,
+      rivalEstate: false,
       over: false,
       estateComplete: false,
       current: null,
@@ -64,7 +65,8 @@
 
   // Chance a rival collector snipes the next lot before the player sees it.
   function snipeChance(state) {
-    return Math.min(0.25, 0.04 + (state.estate - 1) * 0.02);
+    const base = 0.04 + (state.estate - 1) * 0.02 + (state.rivalEstate ? 0.15 : 0);
+    return Math.min(0.45, base);
   }
 
   // Hot finds: rare lots that pay HOT_MULT times their normal appraisal.
@@ -85,7 +87,8 @@
 
   function makeBounty(state) {
     const def = BOUNTIES[(state.estate - 1) % BOUNTIES.length];
-    return { id: def.id, text: def.text, target: def.target, reward: def.reward, check: def.check, progress: 0, done: false };
+    const reward = def.reward * (state.rivalEstate ? 2 : 1);
+    return { id: def.id, text: def.text, target: def.target, reward, check: def.check, progress: 0, done: false };
   }
 
   function checkBounty(state) {
@@ -210,6 +213,7 @@
   function startNextEstate(state) {
     if (state.over) return null;
     state.estate++;
+    state.rivalEstate = state.estate % 5 === 0;
     state.lotsInEstate = 0;
     state.estateCash = 0;
     state.combo = 0;
@@ -238,7 +242,7 @@
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
     createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT,
-    BOUNTIES, makeBounty, bountyProgress
+    BOUNTIES, makeBounty, bountyProgress, snipeChance
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

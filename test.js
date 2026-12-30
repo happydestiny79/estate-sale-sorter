@@ -241,4 +241,19 @@ test('clean bounty is lost after a strike', () => {
   assert.strictEqual(L.summary(s).bountyReward, 0);
 });
 
+test('every fifth estate is a rival estate with a doubled bounty', () => {
+  const s = newGame(301);
+  assert.strictEqual(s.rivalEstate, false);
+  for (let i = 0; i < 3; i++) L.startNextEstate(s);
+  assert.strictEqual(s.estate, 4);
+  assert.strictEqual(s.rivalEstate, false);
+  assert.strictEqual(s.bounty.reward, L.BOUNTIES[3].reward);
+  const calmChance = L.snipeChance(s);
+  L.startNextEstate(s);
+  assert.strictEqual(s.estate, 5);
+  assert.strictEqual(s.rivalEstate, true);
+  assert.strictEqual(s.bounty.reward, L.BOUNTIES[0].reward * 2);
+  assert.ok(L.snipeChance(s) > calmChance);
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

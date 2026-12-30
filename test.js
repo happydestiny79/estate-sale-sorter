@@ -277,4 +277,25 @@ test('time boost resets each estate', () => {
   assert.strictEqual(s.boosts, 1);
 });
 
+test('bounty streak escalates rewards and resets on a strike', () => {
+  const s = newGame(411);
+  ensureCurrent(s);
+  s.bounty = Object.assign({}, L.BOUNTIES.find((b) => b.id === 'volume'), { progress: 0, done: false });
+  for (let i = 0; i < 8 && !s.estateComplete; i++) {
+    const it = ensureCurrent(s);
+    L.answer(s, it.cat);
+  }
+  assert.strictEqual(s.bounty.done, true);
+  assert.strictEqual(s.bountyStreak, 1);
+  assert.strictEqual(s.bounty.reward, 80); // manually seeded base; streak is what escalates
+  L.startNextEstate(s);
+  assert.strictEqual(s.estate, 2);
+  assert.strictEqual(s.bountyStreak, 1);
+  assert.strictEqual(s.bounty.reward, 125);
+  const it = ensureCurrent(s);
+  const wrong = L.CATS.find((c) => c !== it.cat);
+  L.answer(s, wrong);
+  assert.strictEqual(s.bountyStreak, 0);
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

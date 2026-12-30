@@ -279,7 +279,10 @@
       feedback.textContent = msg;
       Sound.correct();
       floatScore(r.gained);
-      if (r.bountyReward) showToast('Bounty complete! ' + state.bounty.text + ' · +$' + r.bountyReward, 3500);
+      if (r.bountyReward) {
+        const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+        showToast('Bounty complete! ' + state.bounty.text + ' · +$' + r.bountyReward + streak, 3500);
+      }
 
       if (state.over || state.estateComplete) {
         updateHUD();
@@ -396,7 +399,8 @@
 
   function showBountyToast(ms) {
     const boss = state.rivalEstate ? 'RIVAL ESTATE · ' : '';
-    showToast(boss + 'Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward, ms || 6500);
+    const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+    showToast(boss + 'Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward + streak, ms || 6500);
   }
 
   function boostTimer() {
@@ -421,7 +425,7 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
-      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
@@ -448,7 +452,7 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
-      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
@@ -462,7 +466,8 @@
     const boss = state.rivalEstate ? 'Rival estate · ' : '';
     const status = state.bounty.done ? 'met' : 'not met';
     const reward = state.bounty.done ? ' · +$' + state.bounty.reward : '';
-    return '<p>' + boss + 'Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + '</p>';
+    const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+    return '<p>' + boss + 'Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + streak + '</p>';
   }
 
   function resultsHTML() {

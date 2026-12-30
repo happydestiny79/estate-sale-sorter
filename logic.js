@@ -41,6 +41,7 @@
       estateHot: 0,
       estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
       bounty: null,
+      bountyStreak: 0,
       boosts: 1,
       rivalEstate: false,
       over: false,
@@ -88,7 +89,8 @@
 
   function makeBounty(state) {
     const def = BOUNTIES[(state.estate - 1) % BOUNTIES.length];
-    const reward = def.reward * (state.rivalEstate ? 2 : 1);
+    const streakMul = 1 + 0.25 * Math.min(state.bountyStreak || 0, 3);
+    const reward = Math.round(def.reward * streakMul * (state.rivalEstate ? 2 : 1));
     return { id: def.id, text: def.text, target: def.target, reward, check: def.check, progress: 0, done: false };
   }
 
@@ -96,6 +98,7 @@
     if (!state.bounty || state.bounty.done) return 0;
     if (state.bounty.check(state)) {
       state.bounty.done = true;
+      state.bountyStreak++;
       state.score += state.bounty.reward;
       state.estateCash += state.bounty.reward;
       return state.bounty.reward;
@@ -155,6 +158,7 @@
   function strike(state) {
     state.strikes++;
     state.estateStrikes++;
+    state.bountyStreak = 0;
     state.combo = 0;
     if (state.strikes >= MAX_STRIKES) state.over = true;
   }

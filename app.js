@@ -39,6 +39,7 @@
   };
 
   let state = null;
+  let dailyMode = false;
   let rafId = 0;
   let tickSecond = null;
   let roundEnded = false;
@@ -250,8 +251,9 @@
     showItem();
   }
 
-  function startGame() {
-    state = L.createGame((Math.random() * 0xffffffff) >>> 0, ITEMS);
+  function startGame(seed, daily) {
+    state = L.createGame(seed != null ? seed : (Math.random() * 0xffffffff) >>> 0, ITEMS);
+    dailyMode = !!daily;
     roundEnded = false;
     pausedForOverlay = false;
     updateHUD();
@@ -336,6 +338,11 @@
     state.best = Math.max(loadBest(), state.score);
     try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
     state.newBadges = Badges.observe(state, reason);
+    state.newDailyBest = false;
+    if (dailyMode && reason === 'estate') {
+      const prev = Daily.getDailyBest();
+      if (state.score > prev) { Daily.setDailyBest(new Date(), state.score); state.newDailyBest = true; }
+    }
     cancelAnimationFrame(rafId);
     rafId = 0;
     timerFill.style.width = '0%';
@@ -351,6 +358,7 @@
   }
 
   function nextEstate() {
+    if (dailyMode) return;
     if (!state || state.over || !state.estateComplete) return;
     L.startNextEstate(state);
     pausedForOverlay = false;
@@ -435,6 +443,7 @@
       '<div class="stat"><span>Cash</span><strong>Up to $150+</strong></div>' +
       '<div class="stat"><span>Strikes</span><strong>4 to lose</strong></div>' +
       '</div>' +
+      dailyCardHTML() +
       badgeBlockHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -477,7 +486,7 @@
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + newBadgeLineHTML() + badgeLineHTML() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -485,8 +494,11 @@
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
-      '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
-      '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
+      (dailyMode
+        ? '<button class="btn" data-primary data-action="daily" type="button">Play again today</button>' +
+          '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
+        : '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
+          '<button class="btn secondary" data-action="how" type="button">How to play</button>') +
       '</div>';
   }
 
@@ -510,6 +522,15 @@
     return '<p class="badge-line new">New badge' + (state.newBadges.length > 1 ? 's' : '') + ': ' + badgeNames(state.newBadges).join(' · ') + '</p>';
   }
 
+  function dailyCardHTML() {
+    return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong>.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
+  }
+
+  function dailyLineHTML() {
+    if (!dailyMode) return '';
+    return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong>' + (state.newDailyBest ? ' · new best!' : '') + '</p>';
+  }
+
   function badgeBlockHTML() {
     const p = Badges.data();
     const names = badgeNames(p.badges);
@@ -528,8 +549,11 @@
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
-      '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
-      '<button class="btn secondary" data-action="start" type="button">New run</button>' +
+      (dailyMode
+        ? '<button class="btn" data-primary data-action="daily" type="button">Try today’s daily</button>' +
+          '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
+        : '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
+          '<button class="btn secondary" data-action="start" type="button">New run</button>') +
       '</div>';
   }
 
@@ -546,7 +570,9 @@
     if (!btn) return;
     const action = btn.dataset.action;
     if (action === 'start') startGame();
-    else if (action === 'restart') startGame();
+    else if (action === 'daily') startGame(Daily.dateSeed(), true);
+    else if (action === 'restart') startGame(dailyMode ? Daily.dateSeed() : undefined, dailyMode);
+    else if (action === 'menu') openOverlay(startScreenHTML());
     else if (action === 'next') nextEstate();
     else if (action === 'how') {
       openOverlay(rulesHTML(), overlayBody.innerHTML);

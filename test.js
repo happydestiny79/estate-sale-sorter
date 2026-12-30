@@ -1,4 +1,5 @@
 const L = require('./logic.js');
+const Daily = require('./daily.js');
 const Badges = require('./badges.js');
 const { ITEMS } = require('./items.js');
 const assert = require('assert');
@@ -362,6 +363,24 @@ test('strike does not count as an estate', () => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
     assert.deepStrictEqual(Badges.observe(s, 'strike'), []);
     assert.strictEqual(Badges.data().estates, 0);
+  });
+});
+
+test('daily seed is deterministic and date-specific', () => {
+  const a = Daily.dateSeed(new Date(2026, 11, 30));
+  const b = Daily.dateSeed(new Date(2026, 11, 30));
+  const c = Daily.dateSeed(new Date(2026, 11, 31));
+  assert.strictEqual(a, b);
+  assert.notStrictEqual(a, c);
+});
+
+test('daily best is stored per day', () => {
+  withStorage(() => {
+    const d = new Date(2026, 11, 30);
+    assert.strictEqual(Daily.getDailyBest(d), 0);
+    Daily.setDailyBest(d, 348);
+    assert.strictEqual(Daily.getDailyBest(d), 348);
+    assert.strictEqual(Daily.getDailyBest(new Date(2026, 11, 31)), 0);
   });
 });
 

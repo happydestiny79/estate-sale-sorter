@@ -45,6 +45,7 @@ test('item values stay within category range', () => {
 
 test('correct bin scores value and advances to next lot', () => {
   const s = newGame(1);
+  s.bounty = null; // isolate scoring from the estate bounty
   const it = ensureCurrent(s);
   const r = L.answer(s, it.cat);
   assert.strictEqual(r.correct, true);
@@ -186,6 +187,58 @@ test('rush picks are tallied and wrong picks do not count', () => {
   const wrong = L.CATS.find((c) => c !== it2.cat);
   L.answer(s, wrong);
   assert.strictEqual(s.rushes, 1);
+});
+
+test('bounty cycles and resets per estate', () => {
+  const s = newGame(201);
+  assert.strictEqual(s.bounty.id, 'hot', 'estate 1 bounty');
+  L.startNextEstate(s);
+  assert.strictEqual(s.estate, 2);
+  assert.strictEqual(s.bounty.id, 'clean', 'estate 2 bounty');
+  assert.strictEqual(s.estateStrikes, 0);
+  assert.strictEqual(s.estateHot, 0);
+  assert.deepStrictEqual(s.estateCounts, { Glass: 0, Books: 0, Tools: 0, Textiles: 0 });
+});
+
+test('volume bounty pays at seven sorted lots', () => {
+  const s = newGame(202);
+  s.bounty = Object.assign({}, L.BOUNTIES.find((b) => b.id === 'volume'), { progress: 0, done: false });
+  for (let i = 0; i < 7; i++) {
+    const it = ensureCurrent(s);
+    const r = L.answer(s, it.cat);
+    assert.ok(r.correct);
+  }
+  assert.strictEqual(s.bounty.done, true);
+  assert.strictEqual(s.bounty.reward, 80);
+  assert.strictEqual(L.summary(s).bountyReward, 80);
+  assert.ok(s.score >= 80);
+});
+
+test('clean bounty pays on a strike-free estate', () => {
+  const s = newGame(203);
+  s.bounty = Object.assign({}, L.BOUNTIES.find((b) => b.id === 'clean'), { progress: 0, done: false });
+  for (let i = 0; i < 20 && !s.estateComplete; i++) {
+    const it = ensureCurrent(s);
+    L.answer(s, it.cat);
+  }
+  assert.strictEqual(s.bounty.done, true);
+  assert.strictEqual(s.bounty.reward, 100);
+  assert.strictEqual(L.summary(s).bountyReward, 100);
+});
+
+test('clean bounty is lost after a strike', () => {
+  const s = newGame(204);
+  s.bounty = Object.assign({}, L.BOUNTIES.find((b) => b.id === 'clean'), { progress: 0, done: false });
+  const it = ensureCurrent(s);
+  const wrong = L.CATS.find((c) => c !== it.cat);
+  L.answer(s, wrong);
+  assert.strictEqual(s.estateStrikes, 1);
+  for (let i = 0; i < 30 && !s.estateComplete; i++) {
+    const cur = ensureCurrent(s);
+    L.answer(s, cur.cat);
+  }
+  assert.strictEqual(s.bounty.done, false);
+  assert.strictEqual(L.summary(s).bountyReward, 0);
 });
 
 console.log(`\n${passed}/${passed} tests passed`);

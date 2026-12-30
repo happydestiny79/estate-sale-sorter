@@ -28,6 +28,7 @@
   const timerEl = $('timer');
   const rushTag = $('rushTag');
   const rivalEl = $('rival');
+  const toastEl = $('toast');
 
   const BIN_LABEL = {
     Glass: 'Glass & China',
@@ -255,6 +256,7 @@
     feedback.className = 'feedback neutral';
     feedback.textContent = 'Pick a bin to sort the item.';
     newItem();
+    showBountyToast();
   }
 
   function choose(cat) {
@@ -273,6 +275,7 @@
       feedback.textContent = msg;
       Sound.correct();
       floatScore(r.gained);
+      if (r.bountyReward) showToast('Bounty complete! ' + state.bounty.text + ' · +$' + r.bountyReward, 3500);
 
       if (state.over || state.estateComplete) {
         updateHUD();
@@ -344,6 +347,7 @@
     pausedForOverlay = false;
     updateHUD();
     showItem();
+    showBountyToast();
     hideOverlay();
   }
 
@@ -372,6 +376,23 @@
     if (pausedForOverlay) resumeTimer();
   }
 
+  let toastTimer = null;
+
+  function showToast(html, ms) {
+    toastEl.innerHTML = html;
+    toastEl.hidden = false;
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+      toastEl.hidden = true;
+    }, ms || 5000);
+  }
+
+  function showBountyToast(ms) {
+    showToast('Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward, ms || 6500);
+  }
+
   function startScreenHTML() {
     return '<h2 id="overlayTitle">Sort the whole house.</h2>' +
       '<p>Estate-sale flippers make their margin on speed: right bin, right value, before the clock. ' +
@@ -385,6 +406,7 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
@@ -410,6 +432,7 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -417,10 +440,17 @@
       '</div>';
   }
 
+  function bountyLineHTML() {
+    if (!state.bounty) return '';
+    const status = state.bounty.done ? 'met' : 'not met';
+    const reward = state.bounty.done ? ' · +$' + state.bounty.reward : '';
+    return '<p>Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + '</p>';
+  }
+
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bestLine() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -441,7 +471,7 @@
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
-      'A new run starts with a fresh house.</p>' + bestLine() +
+      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +

@@ -1,6 +1,6 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-29 by dylan (autonomous run)_
+_Updated: 2026-12-30 by dylan (autonomous run)_
 
 ## Live URL
 
@@ -14,19 +14,20 @@ _Updated: 2026-12-29 by dylan (autonomous run)_
 - Edge: 10% of lots are HOT FIND (3x value, labeled), and rivals snipe lots in later estates (4% → 24% by estate 10) — a sniped lot doesn't count and feeds the rival's cash. The HUD has a Rival pill that counts lots the rival has taken.
 - Feedback is legible: a combo chip appears at 3+ in a row, and correct picks show the multiplier (×1.5/×2), RUSH (+25% under half-time), and the combo count. The timer turns gold and shows a RUSH chip while the pick is under half the limit.
 - Results split estate cash from run total and tally rushes, so a playtest can see how much of a score came from speed versus volume.
+- Each estate has a bounty, announced in a toast: sort 1 HOT FIND, clear the estate with no strikes, sort 3 Tools lots, or sort 7 of 8. Completing it pays a $50–$100 bonus and appears on the results card.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- `node test.js`: 13/13 (12 previous + rush tally; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers).
+- `node test.js`: 17/17 (13 previous + rush tally + 4 bounty tests: cycling/reset, volume at 7, clean pay, clean lost after a strike; determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers).
 - `node sim.js`: no-rush baseline — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.
 - CI: `.github/workflows/ci.yml` runs `node test.js` and `node sim.js` on PR/push.
 - Full loop: played start-to-finish in Chromium at 390×844 and 1440×900 (local build). Live re-check runs after the Pages deploy and is recorded in the playtest issue.
-- UI pass: Help/New-run overlays pause the clock and resume from the same remaining time; Back restores the prior screen; layouts re-checked with the combo pill visible at 390×844 and 1440×900.
+- UI pass: Help/New-run overlays pause the clock and resume from the same remaining time; Back restores the prior screen; bounty toast appears at estate start and on completion; results show the bounty line; layouts re-checked with the combo pill visible at 390×844 and 1440×900.
 
 ## Known bugs
 
@@ -35,4 +36,4 @@ _Updated: 2026-12-29 by dylan (autonomous run)_
 
 ## Next step
 
-- Human playtest on a real phone (tracked in the new `Playtest: tune rush pacing + hot/snipe rates` issue); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right. This slice adds the readouts (Rival pill, RUSH window, estate-vs-run totals, rush tally) so that playtest has numbers to react to.
+- Human playtest on a real phone (tracked in `Playtest: tune rush pacing + hot/snipe rates`, #9); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right, and flag any bounty that feels too easy or impossible. The sim baseline keeps bounties disabled so it stays a pure sorting reference.

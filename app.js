@@ -335,6 +335,7 @@
     boostEl.disabled = true;
     state.best = Math.max(loadBest(), state.score);
     try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
+    state.newBadges = Badges.observe(state, reason);
     cancelAnimationFrame(rafId);
     rafId = 0;
     timerFill.style.width = '0%';
@@ -427,12 +428,14 @@
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
       '<div class="stat"><span>Cash</span><strong>Up to $150+</strong></div>' +
       '<div class="stat"><span>Strikes</span><strong>4 to lose</strong></div>' +
       '</div>' +
+      badgeBlockHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
       '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
@@ -454,6 +457,7 @@
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -473,7 +477,7 @@
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -490,11 +494,33 @@
     return '<p>Best run: <strong>$' + state.best + '</strong></p>';
   }
 
+  function badgeNames(ids) {
+    return (ids || []).map((id) => (Badges.BADGES.find((b) => b.id === id) || {}).name).filter(Boolean);
+  }
+
+  function badgeLineHTML() {
+    const p = Badges.data();
+    if (!p) return '';
+    const names = badgeNames(p.badges);
+    return '<p class="badge-line">Badges ' + p.badges.length + '/' + Badges.BADGES.length + (names.length ? ' · ' + names.join(' · ') : ' — no badges yet') + '</p>';
+  }
+
+  function newBadgeLineHTML() {
+    if (!state.newBadges || !state.newBadges.length) return '';
+    return '<p class="badge-line new">New badge' + (state.newBadges.length > 1 ? 's' : '') + ': ' + badgeNames(state.newBadges).join(' · ') + '</p>';
+  }
+
+  function badgeBlockHTML() {
+    const p = Badges.data();
+    const names = badgeNames(p.badges);
+    return '<div class="badge-block"><p class="badge-title">Badges ' + p.badges.length + '/' + Badges.BADGES.length + '</p><p class="badge-line">' + (names.length ? names.join(' · ') : 'No badges yet — complete estates, bounties, and rival rounds to earn them.') + '</p></div>';
+  }
+
   function strikeHTML() {
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
-      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() +
+      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +

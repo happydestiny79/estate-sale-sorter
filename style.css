@@ -331,6 +331,32 @@ body.overlay-open { overflow: hidden; }
 
 #boostBtn:disabled { color: var(--ink-soft); opacity: 0.45; }
 
+.badge-block {
+  margin: 14px 0 4px;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: #fffaf0;
+}
+
+.badge-title {
+  margin: 0 0 4px;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.badge-line {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.badge-line.new {
+  color: #8a6420;
+  font-weight: 700;
+}
+
 .feedback {
   min-height: 1.7em;
   margin-top: 8px;

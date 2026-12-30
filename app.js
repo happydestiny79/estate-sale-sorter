@@ -390,7 +390,8 @@
   }
 
   function showBountyToast(ms) {
-    showToast('Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward, ms || 6500);
+    const boss = state.rivalEstate ? 'RIVAL ESTATE · ' : '';
+    showToast(boss + 'Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward, ms || 6500);
   }
 
   function startScreenHTML() {
@@ -407,6 +408,7 @@
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
+      '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
@@ -433,6 +435,7 @@
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash.</li>' +
+      '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -442,9 +445,10 @@
 
   function bountyLineHTML() {
     if (!state.bounty) return '';
+    const boss = state.rivalEstate ? 'Rival estate · ' : '';
     const status = state.bounty.done ? 'met' : 'not met';
     const reward = state.bounty.done ? ' · +$' + state.bounty.reward : '';
-    return '<p>Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + '</p>';
+    return '<p>' + boss + 'Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + '</p>';
   }
 
   function resultsHTML() {

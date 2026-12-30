@@ -1,4 +1,5 @@
 const L = require('./logic.js');
+const Badges = require('./badges.js');
 const { ITEMS } = require('./items.js');
 const assert = require('assert');
 
@@ -17,6 +18,16 @@ function newGame(seed) {
 function ensureCurrent(s) {
   if (!s.current) L.nextItem(s);
   return s.current;
+}
+
+function withStorage(fn) {
+  const store = {};
+  global.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; }
+  };
+  try { return fn(); } finally { delete global.localStorage; }
 }
 
 test('fixed seed is deterministic', () => {
@@ -296,6 +307,62 @@ test('bounty streak escalates rewards and resets on a strike', () => {
   const wrong = L.CATS.find((c) => c !== it.cat);
   L.answer(s, wrong);
   assert.strictEqual(s.bountyStreak, 0);
+});
+
+test('badges unlock from estate progress and persist', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: true }, estateCash: 120, rivalEstate: false, rushes: 0 };
+    assert.deepStrictEqual(Badges.observe(s, 'estate'), ['first-estate']);
+    assert.deepStrictEqual(Badges.observe(s, 'estate'), []);
+    const d = Badges.data();
+    assert.strictEqual(d.estates, 2);
+    assert.strictEqual(d.cleanEstates, 2);
+    assert.strictEqual(d.bounties, 2);
+    assert.strictEqual(d.bestEstate, 120);
+    assert.ok(d.badges.includes('first-estate'));
+  });
+});
+
+test('clean five badge', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 80, rivalEstate: false, rushes: 0 };
+    let last = [];
+    for (let i = 0; i < 5; i++) last = Badges.observe(s, 'estate');
+    assert.ok(last.includes('clean-five'));
+  });
+});
+
+test('bounty ten badge', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 1, bounty: { done: true }, estateCash: 50, rivalEstate: false, rushes: 0 };
+    let last = [];
+    for (let i = 0; i < 10; i++) last = Badges.observe(s, 'estate');
+    assert.ok(last.includes('bounty-ten'));
+  });
+});
+
+test('big fish and rival tamer badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 350, rivalEstate: true, rushes: 0 };
+    const ids = Badges.observe(s, 'estate');
+    assert.ok(ids.includes('big-estate'));
+    assert.ok(ids.includes('rival-five'));
+  });
+});
+
+test('speed demon badge', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 25 };
+    assert.ok(Badges.observe(s, 'estate').includes('speed-demon'));
+  });
+});
+
+test('strike does not count as an estate', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
+    assert.deepStrictEqual(Badges.observe(s, 'strike'), []);
+    assert.strictEqual(Badges.data().estates, 0);
+  });
 });
 
 console.log(`\n${passed}/${passed} tests passed`);

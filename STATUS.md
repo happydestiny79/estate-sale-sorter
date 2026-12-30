@@ -18,13 +18,14 @@ _Updated: 2026-12-30 by dylan (autonomous run)_
 - Every fifth estate is a RIVAL ESTATE: the rival’s snipe chance rises 15 points and the bounty reward doubles. The toast and results card flag it.
 - Each estate starts with one ⏱ time boost: use it for +5 seconds on the current lot (one charge, resets per estate).
 - Bounties escalate with a streak: completing one raises the next bounty's reward by 25% per level (cap 3), and a strike resets it. The toast and results show the streak level.
+- Badges persist in localStorage: First sale, Clean house (5 clean estates), Bounty hunter (10 bounties), Big fish ($300 estate), Rival tamer (a Rival estate), and Speed demon (25 rushes in a run). The start screen and results show the badge count and names.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- `node test.js`: 21/21 (20 previous + bounty-streak test: reward escalates +25% per level, carries to the next estate, resets on a strike; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset.)
+- `node test.js`: 27/27 (21 previous + 6 badge tests: first-sale/persist, clean-five, bounty-ten, big-fish/rival-five, speed-demon, and strike-not-an-estate; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak.)
 - `node sim.js`: no-rush baseline — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.

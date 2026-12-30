@@ -327,6 +327,10 @@ body.overlay-open { overflow: hidden; }
   transform: translateX(-50%) translateY(0);
 }
 
+#boostBtn { color: #8a6420; }
+
+#boostBtn:disabled { color: var(--ink-soft); opacity: 0.45; }
+
 .feedback {
   min-height: 1.7em;
   margin-top: 8px;

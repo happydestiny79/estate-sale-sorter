@@ -256,4 +256,25 @@ test('every fifth estate is a rival estate with a doubled bounty', () => {
   assert.ok(L.snipeChance(s) > calmChance);
 });
 
+test('time boost costs one charge and adds five seconds', () => {
+  const s = newGame(401);
+  assert.strictEqual(s.boosts, 1);
+  const it = ensureCurrent(s);
+  const before = it.limit;
+  assert.strictEqual(L.useBoost(s), true);
+  assert.strictEqual(s.boosts, 0);
+  assert.strictEqual(s.current.limit, before + 5);
+  assert.strictEqual(L.useBoost(s), false);
+});
+
+test('time boost resets each estate', () => {
+  const s = newGame(402);
+  ensureCurrent(s);
+  assert.strictEqual(s.boosts, 1);
+  assert.strictEqual(L.useBoost(s), true);
+  assert.strictEqual(s.boosts, 0);
+  L.startNextEstate(s);
+  assert.strictEqual(s.boosts, 1);
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

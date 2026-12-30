@@ -41,6 +41,7 @@
       estateHot: 0,
       estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
       bounty: null,
+      boosts: 1,
       rivalEstate: false,
       over: false,
       estateComplete: false,
@@ -100,6 +101,13 @@
       return state.bounty.reward;
     }
     return 0;
+  }
+
+  function useBoost(state) {
+    if (!state || !state.current || state.over || state.estateComplete || state.boosts <= 0) return false;
+    state.boosts--;
+    state.current.limit += 5;
+    return true;
   }
 
   function bountyProgress(state) {
@@ -221,6 +229,7 @@
     state.estateHot = 0;
     state.estateCounts = { Glass: 0, Books: 0, Tools: 0, Textiles: 0 };
     state.bounty = makeBounty(state);
+    state.boosts = 1;
     state.estateComplete = false;
     state.current = null;
     return nextItem(state);
@@ -242,7 +251,7 @@
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
     createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT,
-    BOUNTIES, makeBounty, bountyProgress, snipeChance
+    BOUNTIES, makeBounty, bountyProgress, snipeChance, useBoost
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

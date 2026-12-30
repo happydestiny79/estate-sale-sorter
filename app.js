@@ -29,6 +29,7 @@
   const rushTag = $('rushTag');
   const rivalEl = $('rival');
   const toastEl = $('toast');
+  const boostEl = $('boostBtn');
 
   const BIN_LABEL = {
     Glass: 'Glass & China',
@@ -134,6 +135,8 @@
     strikesEl.setAttribute('aria-label', state.strikes + ' of ' + L.MAX_STRIKES + ' strikes');
     estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
     rivalEl.textContent = String(state.rivalWins);
+    boostEl.textContent = '⏱ ×' + state.boosts;
+    boostEl.disabled = state.boosts <= 0 || roundEnded || !state.current;
     const comboPill = $('comboPill');
     comboPill.hidden = state.combo < 3;
     $('combo').textContent = '×' + state.combo;
@@ -256,6 +259,7 @@
     feedback.className = 'feedback neutral';
     feedback.textContent = 'Pick a bin to sort the item.';
     newItem();
+    updateHUD();
     showBountyToast();
   }
 
@@ -325,6 +329,7 @@
   function finishRound(reason) {
     if (roundEnded) return;
     roundEnded = true;
+    boostEl.disabled = true;
     state.best = Math.max(loadBest(), state.score);
     try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
     cancelAnimationFrame(rafId);
@@ -392,6 +397,15 @@
   function showBountyToast(ms) {
     const boss = state.rivalEstate ? 'RIVAL ESTATE · ' : '';
     showToast(boss + 'Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward, ms || 6500);
+  }
+
+  function boostTimer() {
+    if (!state || roundEnded || !state.current) return;
+    if (!L.useBoost(state)) { updateHUD(); return; }
+    const remaining = remainingMs != null ? remainingMs : state.current.limit * 1000;
+    startTimer(remaining + 5000);
+    showToast('Time boost +5s', 1400);
+    updateHUD();
   }
 
   function startScreenHTML() {
@@ -532,6 +546,8 @@
   $('helpBtn').addEventListener('click', () => {
     openOverlay(rulesHTML());
   });
+
+  boostEl.addEventListener('click', boostTimer);
 
   $('newRunBtn').addEventListener('click', () => {
     openOverlay(startScreenHTML());

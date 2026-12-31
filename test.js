@@ -380,6 +380,27 @@ test('rival veteran, speed cap, and estate legend badges', () => {
   });
 });
 
+test('twenty-estate and immaculate badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
+    for (let i = 0; i < 20; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('estates-twenty'));
+    assert.ok(d.badges.includes('clean-twenty'));
+  });
+});
+
+test('rival legend, marathon, and house emperor badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 1000, rivalEstate: true, rushes: 100 };
+    for (let i = 0; i < 10; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('rival-twenty'));
+    assert.ok(d.badges.includes('rush-hundred'));
+    assert.ok(d.badges.includes('big-1000'));
+  });
+});
+
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };

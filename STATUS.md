@@ -4,9 +4,9 @@ _Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
- - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v21 / ess-v18.
+ - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v22 / ess-v19.
  - Suite: 35/35 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
- - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: post-run summary / more badge tiers.
+ - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: more badge tiers.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
@@ -31,6 +31,10 @@ _Updated: 2026-12-31 by ruben_
 - Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
 - Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted, plus a 30-day view overlay of the last 30 bests, newest first.
  - Badge gallery — the start screen lists all eleven badges with locked/unlocked state and descriptions on hover.
+<<<<<<< HEAD
+- Post-run summary — results and game-over screens show a one-line summary: banked, run total, rushes, strikes, bounty status, and momentum.
+=======
+>>>>>>> origin/main
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.

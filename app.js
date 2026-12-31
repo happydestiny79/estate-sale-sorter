@@ -493,10 +493,14 @@
     return '<p>' + boss + 'Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + streak + '</p>';
   }
 
+  function summaryLineHTML() {
+    return '<p class="summary-line">Summary: <strong>$' + state.estateCash + '</strong> banked · <strong>$' + state.score + '</strong> run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2) + '</p>';
+  }
+
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + summaryLineHTML() + bountyLineHTML() + bestLine() + momentumLineHTML() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -578,7 +582,7 @@
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
-      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
+      'A new run starts with a fresh house.</p>' + summaryLineHTML() + bountyLineHTML() + bestLine() + momentumLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +

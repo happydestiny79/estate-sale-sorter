@@ -31,6 +31,7 @@ _Updated: 2026-12-31 by ruben_
 - Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
 - Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted, plus a 30-day view overlay of the last 30 bests, newest first.
  - Badge gallery — the start screen lists all eleven badges with locked/unlocked state and descriptions on hover.
+- Post-run summary — results and game-over screens show a one-line summary: banked, run total, rushes, strikes, bounty status, and momentum.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.

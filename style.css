@@ -634,6 +634,11 @@ body.overlay-open { overflow: hidden; }
 .rules li { margin: 6px 0; }
 .rules strong { color: var(--ink); }
 
+.summary-line {
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

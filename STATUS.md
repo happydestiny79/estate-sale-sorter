@@ -57,3 +57,9 @@ _Updated: 2026-12-31 by ruben_
 - Merged PR #20 (`daily history: last-seven-day bests on the Daily card`) after green CI; merge commit `cad28412c`.
 - PR #11 (`sim: model rush in balance sweep`) merged after green CI; merge commit `a909669`. The sweep models both no-rush and all-rush.
 - Next: playtest issue #9 (rush pacing + hot/snipe rates).
+
+## Overnight update — 2026-12-31 (merged)
+
+- PR #20 (`daily history`) merged as `cad28412c`.
+- PR #11 (`sim: model rush in balance sweep`) was rebased onto main and merged as `a9096695`; `sim.js` now runs no-rush and all-rush sweeps (4 accuracies × 2000 seeds), and CI is green.
+- Next: playtest issue #9 (rush pacing + hot/snipe rates). The old #11 branch is closed/merged.

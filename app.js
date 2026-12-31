@@ -278,6 +278,7 @@
       if (r.mult > 1) msg += ' · ×' + r.mult;
       if (r.bonus > 1) msg += ' · RUSH';
       if (r.combo >= 3) msg += ' · combo ×' + r.combo;
+      if (r.momentum > 1) msg += ' · MOMENTUM ×' + r.momentum.toFixed(1);
       feedback.textContent = msg;
       Sound.correct();
       floatScore(r.gained);
@@ -436,6 +437,7 @@
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Momentum</strong> — clean estates build a multiplier up to ×1.4; a strike resets it.</li>' +
       '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
@@ -466,6 +468,7 @@
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
       '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
       '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Momentum</strong> — clean estates build a multiplier up to ×1.4; a strike resets it.</li>' +
       '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
@@ -486,7 +489,7 @@
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -504,6 +507,11 @@
 
   function bestLine() {
     return '<p>Best run: <strong>$' + state.best + '</strong></p>';
+  }
+
+  function momentumLineHTML() {
+    const clean = Math.max(0, state.momentum - 1);
+    return '<p>Momentum: <strong>×' + L.momentumMultiplier(state).toFixed(2) + '</strong> · ' + clean + ' clean estate' + (clean === 1 ? '' : 's') + ' in a row</p>';
   }
 
   function badgeNames(ids) {
@@ -541,7 +549,7 @@
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
-      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() + newBadgeLineHTML() + badgeLineHTML() +
+      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +

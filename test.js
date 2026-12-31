@@ -432,4 +432,13 @@ test('daily history returns the last seven days with per-day bests', () => {
   });
 });
 
+test('daily history supports a 30-day window', () => {
+  withStorage(() => {
+    const h = Daily.history(30);
+    assert.strictEqual(h.length, 30);
+    assert.strictEqual(h[29].isToday, true);
+    assert.strictEqual(h[0].best, 0);
+  });
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

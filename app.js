@@ -543,9 +543,16 @@
 
   function dailyHistoryHTML() {
     const rows = Daily.history(7);
-    return '<div class="history"><p class="history-title">Last 7 days</p><div class="history-row">' +
+    return '<div class="history"><div class="history-head"><p class="history-title">Last 7 days</p><button class="history-toggle" data-action="history30" type="button">30-day view</button></div><div class="history-row">' +
       rows.map((r) => '<span class="hist-day' + (r.isToday ? ' today' : '') + '"><b>' + r.label + '</b>' + (r.best ? '$' + r.best : '—') + '</span>').join('') +
       '</div></div>';
+  }
+
+  function history30HTML() {
+    const rows = Daily.history(30).slice().reverse();
+    return '<h2 id="overlayTitle">Last 30 days</h2><p>Daily bests, newest first.</p><div class="history-list">' +
+      rows.map((r) => '<div class="history-row30' + (r.isToday ? ' today' : '') + '"><span>' + r.label + ' · ' + r.date + '</span><strong>' + (r.best ? '$' + r.best : '—') + '</strong></div>').join('') +
+      '</div><div class="btn-row"><button class="btn" data-action="back" type="button">Back</button></div>';
   }
 
   function dailyLineHTML() {
@@ -603,6 +610,7 @@
     else if (action === 'daily') startGame(Daily.dateSeed(), true);
     else if (action === 'restart') startGame(dailyMode ? Daily.dateSeed() : undefined, dailyMode);
     else if (action === 'menu') openOverlay(startScreenHTML());
+    else if (action === 'history30') openOverlay(history30HTML(), startScreenHTML());
     else if (action === 'next') nextEstate();
     else if (action === 'how') {
       openOverlay(rulesHTML(), overlayBody.innerHTML);

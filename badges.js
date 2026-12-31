@@ -10,7 +10,12 @@
     { id: 'bounty-ten', name: 'Bounty hunter', desc: 'Complete 10 bounties.', test: (d) => d.bounties >= 10 },
     { id: 'big-estate', name: 'Big fish', desc: 'Bank $300 in a single estate.', test: (d) => d.bestEstate >= 300 },
     { id: 'rival-five', name: 'Rival tamer', desc: 'Complete a Rival estate.', test: (d) => d.rivalEstates >= 1 },
-    { id: 'speed-demon', name: 'Speed demon', desc: 'Rush 25 times in one run.', test: (d, s) => !!s && s.rushes >= 25 }
+    { id: 'speed-demon', name: 'Speed demon', desc: 'Rush 25 times in one run.', test: (d, s) => !!s && s.rushes >= 25 },
+    { id: 'ten-estates', name: 'Ten estates', desc: 'Complete 10 estates.', test: (d) => d.estates >= 10 },
+    { id: 'clean-ten', name: 'Spotless', desc: 'Complete 10 estates without a strike.', test: (d) => d.cleanEstates >= 10 },
+    { id: 'rival-ten', name: 'Rival veteran', desc: 'Complete 5 Rival estates.', test: (d) => d.rivalEstates >= 5 },
+    { id: 'rush-fifty', name: 'Speed cap', desc: 'Rush 50 times in one run.', test: (d, s) => !!s && s.rushes >= 50 },
+    { id: 'big-500', name: 'Estate legend', desc: 'Bank $500 in a single estate.', test: (d) => d.bestEstate >= 500 }
   ];
 
   function blank() {

@@ -452,6 +452,26 @@ test('summary tracks best estate', () => {
   assert.strictEqual(L.summary(s).bestEstate, s.estateCash);
 });
 
+test('hundred-estate and perfect badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
+    for (let i = 0; i < 100; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('estates-hundred'));
+    assert.ok(d.badges.includes('clean-hundred'));
+  });
+});
+
+test('rival immortal, legend, and estate god badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 10000, rivalEstate: true, rushes: 1000 };
+    for (let i = 0; i < 100; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('rival-two-hundred'));
+    assert.ok(d.badges.includes('rush-thousand'));
+    assert.ok(d.badges.includes('big-10000'));
+  });
+});
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };

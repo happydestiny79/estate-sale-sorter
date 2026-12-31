@@ -31,6 +31,17 @@
 
   const STREAK_KEY = 'ess.dailyStreak';
 
+  function history(days) {
+    days = days || 7;
+    const out = [];
+    const now = new Date();
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      out.push({ date: key(d), label: d.toLocaleDateString(undefined, { weekday: 'short' }), best: getDailyBest(d), isToday: i === 0 });
+    }
+    return out;
+  }
+
   function getStreak() {
     try {
       const n = Number(root.localStorage && root.localStorage.getItem(STREAK_KEY));
@@ -64,7 +75,7 @@
     } catch (e) { /* private mode */ }
   }
 
-  const api = { key, dateSeed, getDailyBest, setDailyBest, getStreak, recordDaily };
+  const api = { key, dateSeed, getDailyBest, setDailyBest, history, getStreak, recordDaily };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Daily = api;

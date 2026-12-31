@@ -339,6 +339,45 @@ body.overlay-open { overflow: hidden; }
   background: #fff4dd;
 }
 
+.history {
+  margin: 10px 0 2px;
+}
+
+.history-title {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.history-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.hist-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 1px solid rgba(43, 33, 24, 0.18);
+  border-radius: 8px;
+  font-size: 0.68rem;
+}
+
+.hist-day b {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+}
+
+.hist-day.today {
+  border-color: #8a6420;
+  background: #fff4dd;
+}
+
 .daily-title {
   margin: 0 0 4px;
   font-size: 0.76rem;

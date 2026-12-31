@@ -45,3 +45,7 @@ _Updated: 2026-12-30 by dylan (autonomous run)_
 ## Next step
 
 - Human playtest on a real phone (tracked in `Playtest: tune rush pacing + hot/snipe rates`, #9); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right, and flag any bounty that feels too easy or impossible. The sim baseline keeps bounties disabled so it stays a pure sorting reference.
+## Overnight run — 2026-12-31
+- Merged PR #20 (`daily history: last-seven-day bests on the Daily card`) after green CI; merge commit `cad28412c`.
+- PR #11 (`sim: model rush in balance sweep`) still has green checks but conflicts with `main`; it needs a rebase/update before merge. Leave it open.
+- Next: resolve/rebase #11, then playtest issue #9 (rush pacing + hot/snipe rates).

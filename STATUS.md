@@ -1,13 +1,12 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-31 by dylan (autonomous run)_
+_Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
-- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62). CI + Deploy green for both; live serves app v19 / ess-v16.
-- Suite: 32/32 tests; balance sim unchanged (bounties disabled).
-- Main is clean at 0be0f62; no open PRs from this run.
-- Next: art/visual polish via Grok Bot (open/comment a grok-bot issue in this repo when needed); feature queue: longer daily history / badge tiers.
+- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v19 / ess-v16.
+- Suite: 32/32 tests; balance sim now models both no-rush and all-rush (4 accuracies × 2000 seeds each).
+- Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: longer daily history / badge tiers.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
@@ -56,5 +55,5 @@ _Updated: 2026-12-31 by dylan (autonomous run)_
 - Human playtest on a real phone (tracked in `Playtest: tune rush pacing + hot/snipe rates`, #9); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right, and flag any bounty that feels too easy or impossible. The sim baseline keeps bounties disabled so it stays a pure sorting reference.
 ## Overnight run — 2026-12-31
 - Merged PR #20 (`daily history: last-seven-day bests on the Daily card`) after green CI; merge commit `cad28412c`.
-- PR #11 conflict resolved and rebased onto main; the sweep models both no-rush and all-rush. Pushed for CI; merging when green.
-- Next: resolve/rebase #11, then playtest issue #9 (rush pacing + hot/snipe rates).
+- PR #11 (`sim: model rush in balance sweep`) merged after green CI; merge commit `a909669`. The sweep models both no-rush and all-rush.
+- Next: playtest issue #9 (rush pacing + hot/snipe rates).

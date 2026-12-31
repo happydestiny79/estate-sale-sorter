@@ -407,4 +407,15 @@ test('momentum builds on clean estates and resets on a strike', () => {
   assert.strictEqual(L.momentumMultiplier(s2), 1.1);
 });
 
+test('daily streak increments on consecutive days and resets after a gap', () => {
+  withStorage(() => {
+    assert.strictEqual(Daily.getStreak(), 0);
+    assert.strictEqual(Daily.recordDaily(new Date(2026, 11, 30)), 1);
+    assert.strictEqual(Daily.recordDaily(new Date(2026, 11, 31)), 2);
+    assert.strictEqual(Daily.recordDaily(new Date(2027, 0, 1)), 3);
+    assert.strictEqual(Daily.recordDaily(new Date(2027, 0, 1)), 3); // no double count
+    assert.strictEqual(Daily.recordDaily(new Date(2027, 0, 3)), 1); // gap
+  });
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

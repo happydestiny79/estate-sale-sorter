@@ -37,6 +37,7 @@
       estate: 1,
       lotsInEstate: 0,
       estateCash: 0,
+      bestEstate: 0,
       estateStrikes: 0,
       estateHot: 0,
       estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
@@ -102,6 +103,7 @@
       state.bountyStreak++;
       state.score += state.bounty.reward;
       state.estateCash += state.bounty.reward;
+      state.bestEstate = Math.max(state.bestEstate, state.estateCash);
       return state.bounty.reward;
     }
     return 0;
@@ -188,6 +190,7 @@
       if (it.hot) state.hotFinds++;
       if (rush) state.rushes++;
       state.estateCash += gained;
+      state.bestEstate = Math.max(state.bestEstate, state.estateCash);
       state.cleared++;
       state.lotsInEstate++;
       state.estateCounts[it.cat]++;
@@ -253,6 +256,7 @@
     return {
       estate: state.estate,
       estateCash: state.estateCash,
+      bestEstate: state.bestEstate,
       total: state.score,
       bestCombo: state.bestCombo,
       lots: state.cleared,

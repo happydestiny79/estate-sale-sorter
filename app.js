@@ -340,9 +340,14 @@
     try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
     state.newBadges = Badges.observe(state, reason);
     state.newDailyBest = false;
+    state.newDailyStreak = false;
     if (dailyMode && reason === 'estate') {
       const prev = Daily.getDailyBest();
       if (state.score > prev) { Daily.setDailyBest(new Date(), state.score); state.newDailyBest = true; }
+      const prevStreak = Daily.getStreak();
+      const streak = Daily.recordDaily(new Date());
+      state.dailyStreak = streak;
+      state.newDailyStreak = streak > prevStreak;
     }
     cancelAnimationFrame(rafId);
     rafId = 0;
@@ -531,12 +536,13 @@
   }
 
   function dailyCardHTML() {
-    return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong>.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
+    return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong> · Streak: <strong>' + Daily.getStreak() + '</strong> day' + (Daily.getStreak() === 1 ? '' : 's') + '.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
   }
 
   function dailyLineHTML() {
     if (!dailyMode) return '';
-    return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong>' + (state.newDailyBest ? ' · new best!' : '') + '</p>';
+    const streak = Daily.getStreak();
+    return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong> · streak <strong>' + streak + '</strong> day' + (streak === 1 ? '' : 's') + (state.newDailyBest ? ' · new best!' : '') + (state.newDailyStreak ? ' · new streak!' : '') + '</p>';
   }
 
   function badgeBlockHTML() {

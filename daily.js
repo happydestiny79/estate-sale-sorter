@@ -3,7 +3,7 @@
   'use strict';
 
   function key(d) {
-    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
   function dateSeed(d) {
@@ -29,13 +29,42 @@
     } catch (e) { return 0; }
   }
 
+  const STREAK_KEY = 'ess.dailyStreak';
+
+  function getStreak() {
+    try {
+      const n = Number(root.localStorage && root.localStorage.getItem(STREAK_KEY));
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    } catch (e) { return 0; }
+  }
+
+  // Record a completed daily and return the current streak. Same day = no double count.
+  function recordDaily(d) {
+    d = d || new Date();
+    const today = key(d);
+    const prev = getStreak();
+    let streak = prev;
+    try {
+      const last = root.localStorage.getItem(STREAK_KEY + ':last');
+      if (last && last !== today) {
+        const diff = Math.round((new Date(today + 'T00:00:00Z') - new Date(last + 'T00:00:00Z')) / 86400000);
+        streak = diff === 1 ? prev + 1 : 1;
+      } else if (!last) {
+        streak = 1;
+      }
+      root.localStorage.setItem(STREAK_KEY, String(streak));
+      root.localStorage.setItem(STREAK_KEY + ':last', today);
+    } catch (e) { /* private mode */ }
+    return streak;
+  }
+
   function setDailyBest(d, score) {
     try {
       if (root.localStorage && score > 0) root.localStorage.setItem(bestStore(d), String(score));
     } catch (e) { /* private mode */ }
   }
 
-  const api = { key, dateSeed, getDailyBest, setDailyBest };
+  const api = { key, dateSeed, getDailyBest, setDailyBest, getStreak, recordDaily };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Daily = api;

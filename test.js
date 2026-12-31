@@ -418,4 +418,18 @@ test('daily streak increments on consecutive days and resets after a gap', () =>
   });
 });
 
+test('daily history returns the last seven days with per-day bests', () => {
+  withStorage(() => {
+    const today = new Date();
+    Daily.setDailyBest(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1), 200);
+    Daily.setDailyBest(today, 350);
+    const h = Daily.history(7);
+    assert.strictEqual(h.length, 7);
+    assert.strictEqual(h[6].best, 350);
+    assert.strictEqual(h[6].isToday, true);
+    assert.strictEqual(h[5].best, 200);
+    assert.strictEqual(h[0].best, 0);
+  });
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

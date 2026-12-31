@@ -451,6 +451,7 @@
       '<div class="stat"><span>Strikes</span><strong>4 to lose</strong></div>' +
       '</div>' +
       dailyCardHTML() +
+      dailyHistoryHTML() +
       badgeBlockHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -537,6 +538,13 @@
 
   function dailyCardHTML() {
     return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong> · Streak: <strong>' + Daily.getStreak() + '</strong> day' + (Daily.getStreak() === 1 ? '' : 's') + '.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
+  }
+
+  function dailyHistoryHTML() {
+    const rows = Daily.history(7);
+    return '<div class="history"><p class="history-title">Last 7 days</p><div class="history-row">' +
+      rows.map((r) => '<span class="hist-day' + (r.isToday ? ' today' : '') + '"><b>' + r.label + '</b>' + (r.best ? '$' + r.best : '—') + '</span>').join('') +
+      '</div></div>';
   }
 
   function dailyLineHTML() {

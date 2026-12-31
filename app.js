@@ -453,6 +453,7 @@
       dailyCardHTML() +
       dailyHistoryHTML() +
       badgeBlockHTML() +
+      badgeGalleryHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
       '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
@@ -551,6 +552,13 @@
     if (!dailyMode) return '';
     const streak = Daily.getStreak();
     return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong> · streak <strong>' + streak + '</strong> day' + (streak === 1 ? '' : 's') + (state.newDailyBest ? ' · new best!' : '') + (state.newDailyStreak ? ' · new streak!' : '') + '</p>';
+  }
+
+  function badgeGalleryHTML() {
+    return '<div class="badge-gallery">' + Badges.BADGES.map((b) => {
+      const on = Badges.unlocked(b.id);
+      return '<span class="badge-item' + (on ? '' : ' locked') + '" title="' + b.desc + '"><span class="badge-mark">' + (on ? '★' : '·') + '</span><span class="badge-name">' + b.name + '</span></span>';
+    }).join('') + '</div>';
   }
 
   function badgeBlockHTML() {

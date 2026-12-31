@@ -407,6 +407,31 @@ body.overlay-open { overflow: hidden; }
   font-size: 0.92rem;
 }
 
+.badge-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+.badge-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid rgba(43, 33, 24, 0.18);
+  border-radius: 10px;
+  font-size: 0.8rem;
+}
+
+.badge-item.locked {
+  opacity: 0.5;
+}
+
+.badge-mark {
+  color: #8a6420;
+}
+
 .badge-line.new {
   color: #8a6420;
   font-weight: 700;

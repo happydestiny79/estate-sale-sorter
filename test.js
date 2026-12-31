@@ -443,6 +443,15 @@ test('rival champion, unstoppable, and empire badges', () => {
   });
 });
 
+test('summary tracks best estate', () => {
+  const s = newGame(123);
+  ensureCurrent(s);
+  let r = L.answer(s, s.current.cat);
+  assert.ok(r.correct);
+  assert.ok(L.summary(s).bestEstate > 0);
+  assert.strictEqual(L.summary(s).bestEstate, s.estateCash);
+});
+
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };

@@ -494,11 +494,11 @@
   }
 
   function summaryLineHTML() {
-    return '<p class="summary-line">Summary: <strong>$' + state.estateCash + '</strong> banked · <strong>$' + state.score + '</strong> run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2) + '</p>';
+    return '<p class="summary-line">Summary: <strong>$' + state.estateCash + '</strong> banked · <strong>$' + state.score + '</strong> run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · best $' + state.bestEstate + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2) + '</p>';
   }
 
   function summaryText() {
-    return 'Estate Sale Sorter — $' + state.estateCash + ' banked · $' + state.score + ' run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2);
+    return 'Estate Sale Sorter — $' + state.estateCash + ' banked · $' + state.score + ' run · best $' + state.bestEstate + ' · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2);
   }
 
   function copySummary() {

@@ -384,4 +384,27 @@ test('daily best is stored per day', () => {
   });
 });
 
+test('momentum builds on clean estates and resets on a strike', () => {
+  const s = newGame(601);
+  ensureCurrent(s);
+  s.momentum = 3;
+  assert.strictEqual(L.momentumMultiplier(s), 1.2);
+  const it = ensureCurrent(s);
+  const wrong = L.CATS.find((c) => c !== it.cat);
+  L.answer(s, wrong);
+  assert.strictEqual(s.momentum, 1);
+  assert.strictEqual(L.momentumMultiplier(s), 1);
+
+  const s2 = newGame(602);
+  ensureCurrent(s2);
+  s2.momentum = 1;
+  s2.estateStrikes = 0;
+  for (let i = 0; i < 8 && !s2.estateComplete; i++) {
+    const cur = ensureCurrent(s2);
+    L.answer(s2, cur.cat);
+  }
+  assert.strictEqual(s2.momentum, 2);
+  assert.strictEqual(L.momentumMultiplier(s2), 1.1);
+});
+
 console.log(`\n${passed}/${passed} tests passed`);

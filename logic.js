@@ -42,6 +42,7 @@
       estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
       bounty: null,
       bountyStreak: 0,
+      momentum: 1,
       boosts: 1,
       rivalEstate: false,
       over: false,
@@ -155,10 +156,15 @@
     return state.current;
   }
 
+  function momentumMultiplier(state) {
+    return Math.min(1.4, 1 + 0.1 * (state.momentum - 1));
+  }
+
   function strike(state) {
     state.strikes++;
     state.estateStrikes++;
     state.bountyStreak = 0;
+    state.momentum = 1;
     state.combo = 0;
     if (state.strikes >= MAX_STRIKES) state.over = true;
   }
@@ -175,7 +181,8 @@
       const newCombo = state.combo + 1;
       const mult = comboMultiplier(newCombo);
       const bonus = rush ? 1.25 : 1;
-      const gained = Math.max(1, Math.round(it.value * mult * bonus));
+      const momentumUsed = momentumMultiplier(state);
+      const gained = Math.max(1, Math.round(it.value * mult * bonus * momentumUsed));
 
       state.score += gained;
       if (it.hot) state.hotFinds++;
@@ -195,8 +202,11 @@
       if (complete) state.estateComplete = true;
       state.lastResult = {
         correct: true, gained, value: it.value, mult, bonus, combo: newCombo,
-        bountyReward, reason: 'correct', strikes: state.strikes, over: false, estateComplete: complete
+        momentum: momentumUsed, bountyReward, reason: 'correct', strikes: state.strikes, over: false, estateComplete: complete
       };
+      if (complete && state.estateStrikes === 0) {
+        state.momentum = Math.min(5, state.momentum + 1);
+      }
       if (!complete) nextItem(state);
       return state.lastResult;
     }
@@ -255,7 +265,7 @@
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
     createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT,
-    BOUNTIES, makeBounty, bountyProgress, snipeChance, useBoost
+    BOUNTIES, makeBounty, bountyProgress, snipeChance, useBoost, momentumMultiplier
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

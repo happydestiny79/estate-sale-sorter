@@ -472,7 +472,6 @@ test('rival immortal, legend, and estate god badges', () => {
     assert.ok(d.badges.includes('big-10000'));
   });
 });
-
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };

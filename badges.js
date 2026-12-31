@@ -30,7 +30,12 @@
     { id: 'clean-fifty', name: 'Flawless', desc: 'Complete 50 estates without a strike.', test: (d) => d.cleanEstates >= 50 },
     { id: 'rival-one-hundred', name: 'Rival champion', desc: 'Complete 50 Rival estates.', test: (d) => d.rivalEstates >= 50 },
     { id: 'rush-five-hundred', name: 'Unstoppable', desc: 'Rush 500 times in one run.', test: (d, s) => !!s && s.rushes >= 500 },
-    { id: 'big-5000', name: 'Empire', desc: 'Bank $5,000 in a single estate.', test: (d) => d.bestEstate >= 5000 }
+    { id: 'big-5000', name: 'Empire', desc: 'Bank $5,000 in a single estate.', test: (d) => d.bestEstate >= 5000 },
+    { id: 'estates-hundred', name: 'Hundred estate', desc: 'Complete 100 estates.', test: (d) => d.estates >= 100 },
+    { id: 'clean-hundred', name: 'Perfect', desc: 'Complete 100 estates without a strike.', test: (d) => d.cleanEstates >= 100 },
+    { id: 'rival-two-hundred', name: 'Rival immortal', desc: 'Complete 100 Rival estates.', test: (d) => d.rivalEstates >= 100 },
+    { id: 'rush-thousand', name: 'Legend', desc: 'Rush 1,000 times in one run.', test: (d, s) => !!s && s.rushes >= 1000 },
+    { id: 'big-10000', name: 'Estate god', desc: 'Bank $10,000 in a single estate.', test: (d) => d.bestEstate >= 10000 }
   ];
 
   function blank() {

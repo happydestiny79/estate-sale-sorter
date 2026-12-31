@@ -68,3 +68,6 @@ _Updated: 2026-12-31 by ruben_
 - Next: playtest issue #9 (rush pacing + hot/snipe rates). The old #11 branch is closed/merged.
 
 - 00:26 EST — merged #29 (`badge tiers III: add five higher-tier milestones`) after green CI; merge commit `c1527137`.
+
+## Overnight close — 2026-12-31
+- 07:17 EST — overnight merge loop completed with 0 merges / 0 held; no open PRs. #29 is merged; next is playtest #9.

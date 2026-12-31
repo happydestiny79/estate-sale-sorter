@@ -1,0 +1,63 @@
+/* Estate Sale Sorter — persistent badges. */
+(function (root) {
+  'use strict';
+
+  const KEY = 'ess.progress';
+
+  const BADGES = [
+    { id: 'first-estate', name: 'First sale', desc: 'Complete your first estate.', test: (d) => d.estates >= 1 },
+    { id: 'clean-five', name: 'Clean house', desc: 'Complete 5 estates without a strike.', test: (d) => d.cleanEstates >= 5 },
+    { id: 'bounty-ten', name: 'Bounty hunter', desc: 'Complete 10 bounties.', test: (d) => d.bounties >= 10 },
+    { id: 'big-estate', name: 'Big fish', desc: 'Bank $300 in a single estate.', test: (d) => d.bestEstate >= 300 },
+    { id: 'rival-five', name: 'Rival tamer', desc: 'Complete a Rival estate.', test: (d) => d.rivalEstates >= 1 },
+    { id: 'speed-demon', name: 'Speed demon', desc: 'Rush 25 times in one run.', test: (d, s) => !!s && s.rushes >= 25 }
+  ];
+
+  function blank() {
+    return { estates: 0, cleanEstates: 0, bounties: 0, bestEstate: 0, rivalEstates: 0, badges: [] };
+  }
+
+  function load() {
+    try {
+      const raw = root.localStorage && root.localStorage.getItem(KEY);
+      if (raw) return Object.assign(blank(), JSON.parse(raw));
+    } catch (e) { /* corrupted storage: start fresh */ }
+    return blank();
+  }
+
+  function save(data) {
+    try { root.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* private mode */ }
+  }
+
+  // Record an estate (or a game-over strike) and return any newly unlocked badge ids.
+  function observe(state, reason) {
+    const data = load();
+    const before = data.badges.slice();
+
+    if (reason === 'estate') {
+      data.estates++;
+      if (state.estateStrikes === 0) data.cleanEstates++;
+      if (state.bounty && state.bounty.done) data.bounties++;
+      if (state.estateCash > data.bestEstate) data.bestEstate = state.estateCash;
+      if (state.rivalEstate) data.rivalEstates++;
+    }
+
+    for (const b of BADGES) {
+      if (!data.badges.includes(b.id) && b.test(data, state)) data.badges.push(b.id);
+    }
+
+    save(data);
+    return BADGES.filter((b) => !before.includes(b.id) && data.badges.includes(b.id)).map((b) => b.id);
+  }
+
+  const api = {
+    BADGES,
+    data: load,
+    observe,
+    unlocked: (id) => load().badges.includes(id),
+    names: (ids) => (ids || []).map((id) => (BADGES.find((b) => b.id === id) || {}).name).filter(Boolean)
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Badges = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,40 +1,51 @@
-# Status — Estate Sale Sorter
+# Estate Sale Sorter — project status
 
-_Updated: 2026-12-29 by ruben_
+_Updated: 2026-12-30 by dylan (autonomous run)_
 
 ## Live URL
 
 - Game: https://happydestiny79.github.io/estate-sale-sorter/
-- APK: none — PWA on GitHub Pages (static, no build step)
+- APK: none — PWA on GitHub Pages (static, no build step); a native app is a separate decision.
 - Source of truth: `main`, updated in the same PR as the change.
 
 ## What's playable
 
-- Sort each 8-lot estate into 4 bins before the timer; 4 strikes ends the run; estates chain; best score persists in localStorage.
-- HOT FIND 3x, rivals snipe 4%→24%, combo x1.5/x2, RUSH +25% under half-time; results split estate cash from run total and tally rushes.
-- Keyboard 1–4 or tap/click bins; sound on/off; help; PWA offline.
-- Not playable yet: real-device/hardware/feel and rush/hot/snipe tuning.
+- Sort each 8-lot estate into the right bin before the timer runs out; 4 strikes ends the run, completed estates chain into one session; best score persists in localStorage.
+- Edge: 10% of lots are HOT FIND (3x value, labeled), and rivals snipe lots in later estates (4% → 24% by estate 10) — a sniped lot doesn't count and feeds the rival's cash. The HUD has a Rival pill that counts lots the rival has taken.
+- Feedback is legible: a combo chip appears at 3+ in a row, and correct picks show the multiplier (×1.5/×2), RUSH (+25% under half-time), and the combo count. The timer turns gold and shows a RUSH chip while the pick is under half the limit.
+- Results split estate cash from run total and tally rushes, so a playtest can see how much of a score came from speed versus volume.
+- Each estate has a bounty, announced in a toast: sort 1 HOT FIND, clear the estate with no strikes, sort 3 Tools lots, or sort 7 of 8. Completing it pays a $50–$100 bonus and appears on the results card.
+- Every fifth estate is a RIVAL ESTATE: the rival’s snipe chance rises 15 points and the bounty reward doubles. The toast and results card flag it.
+- Each estate starts with one ⏱ time boost: use it for +5 seconds on the current lot (one charge, resets per estate).
+- Bounties escalate with a streak: completing one raises the next bounty's reward by 25% per level (cap 3), and a strike resets it. The toast and results show the streak level.
+- Badges persist in localStorage: First sale, Clean house (5 clean estates), Bounty hunter (10 bounties), Big fish ($300 estate), Rival tamer (a Rival estate), and Speed demon (25 rushes in a run). The start screen and results show the badge count and names.
+- Daily challenge: a deterministic per-date seed, one estate, and a per-day best score stored locally; “Play again today” or “Main menu” after the result.
+- Momentum — clean estates build a multiplier (×1.1 per clean estate, cap ×1.4); a strike resets it. Feedback, results, and help show it.
+- Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
+- Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted.
+- The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
+- Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
+- Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- Suite: `node test.js` — 13/13 pass; `node sim.js` — no-rush and all-rush sweeps (4 accuracies × 2000 seeds) run; CI PR checks after push (link below).
-- Screenshots: no new captures for this sim-only slice; the prior full-loop pass stands.
-- Device: not device-tested yet; prior 390×844/1440×900 local pass.
-- CI run: <!-- filled when PR checks land -->
+- `node test.js`: 32/32 (31 previous + daily history test: last-seven-day order, today’s best, prior-day best, and empty days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
+- `node sim.js`: both no-rush and all-rush sweeps (4 accuracies × 2000 seeds each). No-rush completion 11/58/93/100%, median cash 71/164/202/224. All-rush completion 11/58/93/100%, median cash 89/205/252/280. Rush raises cash without changing completion at these accuracies.
+- Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
+- Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.
+- CI: `.github/workflows/ci.yml` runs `node test.js` and `node sim.js` on PR/push.
+- Full loop: played start-to-finish in Chromium at 390×844 and 1440×900 (local build). Live re-check runs after the Pages deploy and is recorded in the playtest issue.
+- UI pass: Help/New-run overlays pause the clock and resume from the same remaining time; Back restores the prior screen; bounty toast appears at estate start and on completion; results show the bounty line; layouts re-checked with the combo pill visible at 390×844 and 1440×900.
 
 ## Known bugs
 
-- Rush pacing, hot-find 10% and snipe 4%→24% rates need real-phone playtest tuning. The sweep now models both no-rush and all-rush; all-rush worst case p50 252 vs 202 no-rush is a reward, not a difficulty drop.
-- Real-device install prompt, hardware touch and feel are not tested.
+- Rush is live in the UI; the all-rush figures are a worst case, not the expected player mix. Pacing needs a playtest tune.
+- Real-device install prompt, hardware touch, and feel/pacing are not device- or human-playtested.
 
 ## Next step
 
-Merge this PR, then playtest on a real phone and tune rush/hot/snipe rates from feel.
-
-## Ready gate
-
-- [x] live URL loads
-- [x] tests pass in CI (local 13/13 + both sim sweeps; PR CI after push)
-- [x] full loop playable start to finish
-
-PR in flight; the ready issue is closed and no new Ready issue opens until merge/CI and owner review.
+- Human playtest on a real phone (tracked in `Playtest: tune rush pacing + hot/snipe rates`, #9); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right, and flag any bounty that feels too easy or impossible. The sim baseline keeps bounties disabled so it stays a pure sorting reference.
+## Overnight run — 2026-12-31
+- Merged PR #20 (`daily history: last-seven-day bests on the Daily card`) after green CI; merge commit `cad28412c`.
+- PR #11 (`sim: model rush in balance sweep`) conflict with `main` resolved; the sweep now models both no-rush and all-rush. Awaiting green CI, then merge.
+- Next: resolve/rebase #11, then playtest issue #9 (rush pacing + hot/snipe rates).

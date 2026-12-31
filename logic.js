@@ -22,7 +22,7 @@
 
   function createGame(seed, items) {
     if (!items) throw new Error('createGame(seed, items): items are required');
-    return {
+    const state = {
       rng: (seed >>> 0) || 0x9e3779b9,
       items,
       score: 0,
@@ -37,12 +37,22 @@
       estate: 1,
       lotsInEstate: 0,
       estateCash: 0,
+      estateStrikes: 0,
+      estateHot: 0,
+      estateCounts: { Glass: 0, Books: 0, Tools: 0, Textiles: 0 },
+      bounty: null,
+      bountyStreak: 0,
+      momentum: 1,
+      boosts: 1,
+      rivalEstate: false,
       over: false,
       estateComplete: false,
       current: null,
       lastResult: null,
       stats: { correct: 0, wrong: 0, timeout: 0 }
     };
+    state.bounty = makeBounty(state);
+    return state;
   }
 
   // 10s on the first lot, easing down to a 4s floor as the run goes on.
@@ -58,12 +68,60 @@
 
   // Chance a rival collector snipes the next lot before the player sees it.
   function snipeChance(state) {
-    return Math.min(0.25, 0.04 + (state.estate - 1) * 0.02);
+    const base = 0.04 + (state.estate - 1) * 0.02 + (state.rivalEstate ? 0.15 : 0);
+    return Math.min(0.45, base);
   }
 
   // Hot finds: rare lots that pay HOT_MULT times their normal appraisal.
   const HOT_CHANCE = 0.1;
   const HOT_MULT = 3;
+
+  // One bounty per estate, cycling through the pool. Completed bounties pay a bonus.
+  const BOUNTIES = [
+    { id: 'hot', text: 'Sort 1 HOT FIND lot', target: 1, reward: 50,
+      check: (s) => s.estateHot >= 1 },
+    { id: 'clean', text: 'Clear the estate with no strikes', target: 1, reward: 100,
+      check: (s) => s.estateStrikes === 0 && s.lotsInEstate >= ESTATE_LOTS },
+    { id: 'tools', text: 'Sort 3 Tools lots', target: 3, reward: 60,
+      check: (s) => s.estateCounts.Tools >= 3 },
+    { id: 'volume', text: 'Sort 7 of 8 lots', target: 7, reward: 80,
+      check: (s) => s.lotsInEstate >= 7 }
+  ];
+
+  function makeBounty(state) {
+    const def = BOUNTIES[(state.estate - 1) % BOUNTIES.length];
+    const streakMul = 1 + 0.25 * Math.min(state.bountyStreak || 0, 3);
+    const reward = Math.round(def.reward * streakMul * (state.rivalEstate ? 2 : 1));
+    return { id: def.id, text: def.text, target: def.target, reward, check: def.check, progress: 0, done: false };
+  }
+
+  function checkBounty(state) {
+    if (!state.bounty || state.bounty.done) return 0;
+    if (state.bounty.check(state)) {
+      state.bounty.done = true;
+      state.bountyStreak++;
+      state.score += state.bounty.reward;
+      state.estateCash += state.bounty.reward;
+      return state.bounty.reward;
+    }
+    return 0;
+  }
+
+  function useBoost(state) {
+    if (!state || !state.current || state.over || state.estateComplete || state.boosts <= 0) return false;
+    state.boosts--;
+    state.current.limit += 5;
+    return true;
+  }
+
+  function bountyProgress(state) {
+    if (!state.bounty) return 0;
+    const b = state.bounty;
+    if (b.id === 'hot') return Math.min(b.target, state.estateHot);
+    if (b.id === 'tools') return Math.min(b.target, state.estateCounts.Tools);
+    if (b.id === 'volume') return Math.min(b.target, state.lotsInEstate);
+    return b.done ? b.target : 0;
+  }
 
   function drawLot(state) {
     let cat = CATS[Math.floor(rand(state) * CATS.length)];
@@ -98,8 +156,15 @@
     return state.current;
   }
 
+  function momentumMultiplier(state) {
+    return Math.min(1.4, 1 + 0.1 * (state.momentum - 1));
+  }
+
   function strike(state) {
     state.strikes++;
+    state.estateStrikes++;
+    state.bountyStreak = 0;
+    state.momentum = 1;
     state.combo = 0;
     if (state.strikes >= MAX_STRIKES) state.over = true;
   }
@@ -116,7 +181,8 @@
       const newCombo = state.combo + 1;
       const mult = comboMultiplier(newCombo);
       const bonus = rush ? 1.25 : 1;
-      const gained = Math.max(1, Math.round(it.value * mult * bonus));
+      const momentumUsed = momentumMultiplier(state);
+      const gained = Math.max(1, Math.round(it.value * mult * bonus * momentumUsed));
 
       state.score += gained;
       if (it.hot) state.hotFinds++;
@@ -124,22 +190,24 @@
       state.estateCash += gained;
       state.cleared++;
       state.lotsInEstate++;
+      state.estateCounts[it.cat]++;
+      if (it.hot) state.estateHot++;
       state.combo = newCombo;
       state.bestCombo = Math.max(state.bestCombo, newCombo);
       state.stats.correct++;
 
       state.current = null;
+      const bountyReward = checkBounty(state);
+      const complete = state.lotsInEstate >= ESTATE_LOTS;
+      if (complete) state.estateComplete = true;
       state.lastResult = {
         correct: true, gained, value: it.value, mult, bonus, combo: newCombo,
-        reason: 'correct', strikes: state.strikes, over: false, estateComplete: false
+        momentum: momentumUsed, bountyReward, reason: 'correct', strikes: state.strikes, over: false, estateComplete: complete
       };
-
-      if (state.lotsInEstate >= ESTATE_LOTS) {
-        state.estateComplete = true;
-        state.lastResult.estateComplete = true;
-      } else {
-        nextItem(state);
+      if (complete && state.estateStrikes === 0) {
+        state.momentum = Math.min(5, state.momentum + 1);
       }
+      if (!complete) nextItem(state);
       return state.lastResult;
     }
 
@@ -167,9 +235,15 @@
   function startNextEstate(state) {
     if (state.over) return null;
     state.estate++;
+    state.rivalEstate = state.estate % 5 === 0;
     state.lotsInEstate = 0;
     state.estateCash = 0;
     state.combo = 0;
+    state.estateStrikes = 0;
+    state.estateHot = 0;
+    state.estateCounts = { Glass: 0, Books: 0, Tools: 0, Textiles: 0 };
+    state.bounty = makeBounty(state);
+    state.boosts = 1;
     state.estateComplete = false;
     state.current = null;
     return nextItem(state);
@@ -183,13 +257,15 @@
       bestCombo: state.bestCombo,
       lots: state.cleared,
       strikes: state.strikes,
-      rushes: state.rushes
+      rushes: state.rushes,
+      bountyReward: state.bounty && state.bounty.done ? state.bounty.reward : 0
     };
   }
 
   const api = {
     CATS, RANGE, MAX_STRIKES, ESTATE_LOTS,
-    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT
+    createGame, nextItem, answer, timeout, startNextEstate, summary, timeLimit, comboMultiplier, rand, HOT_MULT,
+    BOUNTIES, makeBounty, bountyProgress, snipeChance, useBoost, momentumMultiplier
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -28,6 +28,8 @@
   const timerEl = $('timer');
   const rushTag = $('rushTag');
   const rivalEl = $('rival');
+  const toastEl = $('toast');
+  const boostEl = $('boostBtn');
 
   const BIN_LABEL = {
     Glass: 'Glass & China',
@@ -37,6 +39,7 @@
   };
 
   let state = null;
+  let dailyMode = false;
   let rafId = 0;
   let tickSecond = null;
   let roundEnded = false;
@@ -133,6 +136,8 @@
     strikesEl.setAttribute('aria-label', state.strikes + ' of ' + L.MAX_STRIKES + ' strikes');
     estateEl.textContent = state.estate + ' · ' + state.lotsInEstate + '/' + L.ESTATE_LOTS;
     rivalEl.textContent = String(state.rivalWins);
+    boostEl.textContent = '⏱ ×' + state.boosts;
+    boostEl.disabled = state.boosts <= 0 || roundEnded || !state.current;
     const comboPill = $('comboPill');
     comboPill.hidden = state.combo < 3;
     $('combo').textContent = '×' + state.combo;
@@ -246,8 +251,9 @@
     showItem();
   }
 
-  function startGame() {
-    state = L.createGame((Math.random() * 0xffffffff) >>> 0, ITEMS);
+  function startGame(seed, daily) {
+    state = L.createGame(seed != null ? seed : (Math.random() * 0xffffffff) >>> 0, ITEMS);
+    dailyMode = !!daily;
     roundEnded = false;
     pausedForOverlay = false;
     updateHUD();
@@ -255,6 +261,8 @@
     feedback.className = 'feedback neutral';
     feedback.textContent = 'Pick a bin to sort the item.';
     newItem();
+    updateHUD();
+    showBountyToast();
   }
 
   function choose(cat) {
@@ -270,9 +278,14 @@
       if (r.mult > 1) msg += ' · ×' + r.mult;
       if (r.bonus > 1) msg += ' · RUSH';
       if (r.combo >= 3) msg += ' · combo ×' + r.combo;
+      if (r.momentum > 1) msg += ' · MOMENTUM ×' + r.momentum.toFixed(1);
       feedback.textContent = msg;
       Sound.correct();
       floatScore(r.gained);
+      if (r.bountyReward) {
+        const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+        showToast('Bounty complete! ' + state.bounty.text + ' · +$' + r.bountyReward + streak, 3500);
+      }
 
       if (state.over || state.estateComplete) {
         updateHUD();
@@ -322,8 +335,20 @@
   function finishRound(reason) {
     if (roundEnded) return;
     roundEnded = true;
+    boostEl.disabled = true;
     state.best = Math.max(loadBest(), state.score);
     try { localStorage.setItem('ess.best', String(state.best)); } catch (e) { /* ignore */ }
+    state.newBadges = Badges.observe(state, reason);
+    state.newDailyBest = false;
+    state.newDailyStreak = false;
+    if (dailyMode && reason === 'estate') {
+      const prev = Daily.getDailyBest();
+      if (state.score > prev) { Daily.setDailyBest(new Date(), state.score); state.newDailyBest = true; }
+      const prevStreak = Daily.getStreak();
+      const streak = Daily.recordDaily(new Date());
+      state.dailyStreak = streak;
+      state.newDailyStreak = streak > prevStreak;
+    }
     cancelAnimationFrame(rafId);
     rafId = 0;
     timerFill.style.width = '0%';
@@ -339,11 +364,13 @@
   }
 
   function nextEstate() {
+    if (dailyMode) return;
     if (!state || state.over || !state.estateComplete) return;
     L.startNextEstate(state);
     pausedForOverlay = false;
     updateHUD();
     showItem();
+    showBountyToast();
     hideOverlay();
   }
 
@@ -372,6 +399,34 @@
     if (pausedForOverlay) resumeTimer();
   }
 
+  let toastTimer = null;
+
+  function showToast(html, ms) {
+    toastEl.innerHTML = html;
+    toastEl.hidden = false;
+    requestAnimationFrame(() => toastEl.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastEl.classList.remove('show');
+      toastEl.hidden = true;
+    }, ms || 5000);
+  }
+
+  function showBountyToast(ms) {
+    const boss = state.rivalEstate ? 'RIVAL ESTATE · ' : '';
+    const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+    showToast(boss + 'Estate ' + state.estate + ' · Bounty: ' + state.bounty.text + ' · +$' + state.bounty.reward + streak, ms || 6500);
+  }
+
+  function boostTimer() {
+    if (!state || roundEnded || !state.current) return;
+    if (!L.useBoost(state)) { updateHUD(); return; }
+    const remaining = remainingMs != null ? remainingMs : state.current.limit * 1000;
+    startTimer(remaining + 5000);
+    showToast('Time boost +5s', 1400);
+    updateHUD();
+  }
+
   function startScreenHTML() {
     return '<h2 id="overlayTitle">Sort the whole house.</h2>' +
       '<p>Estate-sale flippers make their margin on speed: right bin, right value, before the clock. ' +
@@ -385,12 +440,19 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
+      '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Momentum</strong> — clean estates build a multiplier up to ×1.4; a strike resets it.</li>' +
+      '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Lots</span><strong>8</strong></div>' +
       '<div class="stat"><span>Cash</span><strong>Up to $150+</strong></div>' +
       '<div class="stat"><span>Strikes</span><strong>4 to lose</strong></div>' +
       '</div>' +
+      dailyCardHTML() +
+      dailyHistoryHTML() +
+      badgeBlockHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
       '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
@@ -410,6 +472,10 @@
       '<li><strong>Combo</strong> — 3 in a row pays ×1.5; 6 pays ×2.</li>' +
       '<li><strong>RUSH</strong> — a pick under half the time adds 25%.</li>' +
       '<li><strong>Rival</strong> — later estates, some lots get sniped before you see them.</li>' +
+      '<li><strong>Bounty</strong> — each estate has a bonus goal; complete it for extra cash. Complete bounties to raise a streak (+25% per level, cap 3); a strike resets it.</li>' +
+      '<li><strong>Rival estate</strong> — every 5th estate: the rival snipes more and your bounty pays double.</li>' +
+      '<li><strong>Momentum</strong> — clean estates build a multiplier up to ×1.4; a strike resets it.</li>' +
+      '<li><strong>Badges</strong> — complete estates, clean runs, bounties, and rival rounds to earn permanent badges.</li>' +
       '</ul>' +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
@@ -417,10 +483,19 @@
       '</div>';
   }
 
+  function bountyLineHTML() {
+    if (!state.bounty) return '';
+    const boss = state.rivalEstate ? 'Rival estate · ' : '';
+    const status = state.bounty.done ? 'met' : 'not met';
+    const reward = state.bounty.done ? ' · +$' + state.bounty.reward : '';
+    const streak = state.bountyStreak > 0 ? ' · streak ' + state.bountyStreak : '';
+    return '<p>' + boss + 'Bounty: <strong>' + status + '</strong> — ' + state.bounty.text + reward + streak + '</p>';
+  }
+
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
-      'Run total: <strong>$' + state.score + '</strong>.</p>' + bestLine() +
+      'Run total: <strong>$' + state.score + '</strong>.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + dailyLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Estate</span><strong>$' + state.estateCash + '</strong></div>' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
@@ -428,8 +503,11 @@
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
-      '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
-      '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
+      (dailyMode
+        ? '<button class="btn" data-primary data-action="daily" type="button">Play again today</button>' +
+          '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
+        : '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
+          '<button class="btn secondary" data-action="how" type="button">How to play</button>') +
       '</div>';
   }
 
@@ -437,11 +515,55 @@
     return '<p>Best run: <strong>$' + state.best + '</strong></p>';
   }
 
+  function momentumLineHTML() {
+    const clean = Math.max(0, state.momentum - 1);
+    return '<p>Momentum: <strong>×' + L.momentumMultiplier(state).toFixed(2) + '</strong> · ' + clean + ' clean estate' + (clean === 1 ? '' : 's') + ' in a row</p>';
+  }
+
+  function badgeNames(ids) {
+    return (ids || []).map((id) => (Badges.BADGES.find((b) => b.id === id) || {}).name).filter(Boolean);
+  }
+
+  function badgeLineHTML() {
+    const p = Badges.data();
+    if (!p) return '';
+    const names = badgeNames(p.badges);
+    return '<p class="badge-line">Badges ' + p.badges.length + '/' + Badges.BADGES.length + (names.length ? ' · ' + names.join(' · ') : ' — no badges yet') + '</p>';
+  }
+
+  function newBadgeLineHTML() {
+    if (!state.newBadges || !state.newBadges.length) return '';
+    return '<p class="badge-line new">New badge' + (state.newBadges.length > 1 ? 's' : '') + ': ' + badgeNames(state.newBadges).join(' · ') + '</p>';
+  }
+
+  function dailyCardHTML() {
+    return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong> · Streak: <strong>' + Daily.getStreak() + '</strong> day' + (Daily.getStreak() === 1 ? '' : 's') + '.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
+  }
+
+  function dailyHistoryHTML() {
+    const rows = Daily.history(7);
+    return '<div class="history"><p class="history-title">Last 7 days</p><div class="history-row">' +
+      rows.map((r) => '<span class="hist-day' + (r.isToday ? ' today' : '') + '"><b>' + r.label + '</b>' + (r.best ? '$' + r.best : '—') + '</span>').join('') +
+      '</div></div>';
+  }
+
+  function dailyLineHTML() {
+    if (!dailyMode) return '';
+    const streak = Daily.getStreak();
+    return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong> · streak <strong>' + streak + '</strong> day' + (streak === 1 ? '' : 's') + (state.newDailyBest ? ' · new best!' : '') + (state.newDailyStreak ? ' · new streak!' : '') + '</p>';
+  }
+
+  function badgeBlockHTML() {
+    const p = Badges.data();
+    const names = badgeNames(p.badges);
+    return '<div class="badge-block"><p class="badge-title">Badges ' + p.badges.length + '/' + Badges.BADGES.length + '</p><p class="badge-line">' + (names.length ? names.join(' · ') : 'No badges yet — complete estates, bounties, and rival rounds to earn them.') + '</p></div>';
+  }
+
   function strikeHTML() {
     return '<h2 id="overlayTitle">House closed.</h2>' +
       '<p>Four strikes took the estate. You sorted <strong>' + state.lotsInEstate + ' of ' + L.ESTATE_LOTS +
       '</strong> lots this estate and have <strong>$' + state.score + '</strong> banked. ' +
-      'A new run starts with a fresh house.</p>' + bestLine() +
+      'A new run starts with a fresh house.</p>' + bountyLineHTML() + bestLine() + momentumLineHTML() + newBadgeLineHTML() + badgeLineHTML() +
       '<div class="stat-grid">' +
       '<div class="stat"><span>Run total</span><strong>$' + state.score + '</strong></div>' +
       '<div class="stat"><span>Sorted this estate</span><strong>' + state.lotsInEstate + '/' + L.ESTATE_LOTS + '</strong></div>' +
@@ -449,8 +571,11 @@
       '<div class="stat"><span>Strikes</span><strong>' + state.strikes + '/' + L.MAX_STRIKES + '</strong></div>' +
       '</div>' +
       '<div class="btn-row">' +
-      '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
-      '<button class="btn secondary" data-action="start" type="button">New run</button>' +
+      (dailyMode
+        ? '<button class="btn" data-primary data-action="daily" type="button">Try today’s daily</button>' +
+          '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
+        : '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
+          '<button class="btn secondary" data-action="start" type="button">New run</button>') +
       '</div>';
   }
 
@@ -467,7 +592,9 @@
     if (!btn) return;
     const action = btn.dataset.action;
     if (action === 'start') startGame();
-    else if (action === 'restart') startGame();
+    else if (action === 'daily') startGame(Daily.dateSeed(), true);
+    else if (action === 'restart') startGame(dailyMode ? Daily.dateSeed() : undefined, dailyMode);
+    else if (action === 'menu') openOverlay(startScreenHTML());
     else if (action === 'next') nextEstate();
     else if (action === 'how') {
       openOverlay(rulesHTML(), overlayBody.innerHTML);
@@ -498,6 +625,8 @@
   $('helpBtn').addEventListener('click', () => {
     openOverlay(rulesHTML());
   });
+
+  boostEl.addEventListener('click', boostTimer);
 
   $('newRunBtn').addEventListener('click', () => {
     openOverlay(startScreenHTML());

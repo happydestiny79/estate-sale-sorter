@@ -567,9 +567,16 @@
     return '<div class="daily-card"><p class="daily-title">Daily challenge · ' + Daily.key(new Date()) + '</p><p>Today’s house is the same for everyone. Best: <strong>$' + Daily.getDailyBest() + '</strong> · Streak: <strong>' + Daily.getStreak() + '</strong> day' + (Daily.getStreak() === 1 ? '' : 's') + '.</p><button class="btn" data-action="daily" type="button">Play daily</button></div>';
   }
 
+  function history30CalendarHTML() {
+    const rows = Daily.history(30);
+    return '<h2 id="overlayTitle">Last 30 days</h2><p>Calendar view, oldest to newest.</p><div class="calendar">' +
+      rows.map((r) => '<div class="cal-day' + (r.isToday ? ' today' : '') + '"><b>' + Number(r.date.slice(8, 10)) + '</b><span>' + (r.best ? '$' + r.best : '—') + '</span></div>').join('') +
+      '</div><div class="btn-row"><button class="btn" data-action="back" type="button">Back</button></div>';
+  }
+
   function dailyHistoryHTML() {
     const rows = Daily.history(7);
-    return '<div class="history"><div class="history-head"><p class="history-title">Last 7 days</p><button class="history-toggle" data-action="history30" type="button">30-day view</button></div><div class="history-row">' +
+    return '<div class="history"><div class="history-head"><p class="history-title">Last 7 days</p><div class="history-actions"><button class="history-toggle" data-action="history30" type="button">30-day view</button><button class="history-toggle" data-action="calendar30" type="button">Calendar view</button></div><div class="history-row">' +
       rows.map((r) => '<span class="hist-day' + (r.isToday ? ' today' : '') + '"><b>' + r.label + '</b>' + (r.best ? '$' + r.best : '—') + '</span>').join('') +
       '</div></div>';
   }
@@ -638,6 +645,7 @@
     else if (action === 'restart') startGame(dailyMode ? Daily.dateSeed() : undefined, dailyMode);
     else if (action === 'menu') openOverlay(startScreenHTML());
     else if (action === 'history30') openOverlay(history30HTML(), startScreenHTML());
+    else if (action === 'calendar30') openOverlay(history30CalendarHTML(), startScreenHTML());
     else if (action === 'copy') copySummary();
     else if (action === 'next') nextEstate();
     else if (action === 'how') {

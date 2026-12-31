@@ -4,8 +4,8 @@ _Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
- - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v24 / ess-v21.
- - Suite: 37/37 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
+ - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v25 / ess-v22.
+ - Suite: 39/39 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
  - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: more badge tiers or a post-run summary polish pass.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
@@ -30,7 +30,7 @@ _Updated: 2026-12-31 by ruben_
 - Momentum — clean estates build a multiplier (×1.1 per clean estate, cap ×1.4); a strike resets it. Feedback, results, and help show it.
 - Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
 - Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted, plus a 30-day view overlay of the last 30 bests, newest first.
- - Badge gallery — the start screen lists all sixteen badges with locked/unlocked state and descriptions on hover.
+ - Badge gallery — the start screen lists all twenty-one badges with locked/unlocked state and descriptions on hover.
 - Post-run summary — results and game-over screens show a one-line summary: banked, run total, rushes, strikes, bounty status, and momentum.
 - Copy summary — both screens include a Copy summary button that puts the summary on the clipboard, with a textarea fallback.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
@@ -39,7 +39,7 @@ _Updated: 2026-12-31 by ruben_
 
 ## Test results
 
- - `node test.js`: 37/37 (35 previous + 30-day history test and two badge-tier-II tests (twenty-estate/immaculate; rival legend/marathon/house emperor): window length, today flag, and empty early days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
+ - `node test.js`: 39/39 (37 previous + 30-day history test, two badge-tier-II tests (twenty-estate/immaculate; rival legend/marathon/house emperor), and two badge-tier-III tests (thirty-estate/pristine; rival master/iron will/estate titan): window length, today flag, and empty early days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
  - `node sim.js`: both no-rush and all-rush sweeps (4 accuracies × 2000 seeds each). No-rush completion 11/58/93/100%, median cash 71/164/202/224. All-rush completion 11/58/93/100%, median cash 89/205/252/280. Rush raises cash without changing completion at these accuracies.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.

@@ -1,13 +1,12 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-31 by dylan (autonomous run)_
+_Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
-- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62). CI + Deploy green for both; live serves app v19 / ess-v16.
-- Suite: 32/32 tests; balance sim unchanged (bounties disabled).
-- Main is clean at 0be0f62; no open PRs from this run.
-- Next: art/visual polish via Grok Bot (open/comment a grok-bot issue in this repo when needed); feature queue: longer daily history / badge tiers.
+- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v19 / ess-v16.
+- Suite: 32/32 tests; balance sim now models both no-rush and all-rush (4 accuracies × 2000 seeds each).
+- Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: longer daily history / badge tiers.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
@@ -31,16 +30,16 @@ _Updated: 2026-12-31 by dylan (autonomous run)_
 - Momentum — clean estates build a multiplier (×1.1 per clean estate, cap ×1.4); a strike resets it. Feedback, results, and help show it.
 - Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
 - Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted.
+- Daily history — the Daily card has a 30-day view overlay with the last 30 daily bests, newest first, and a back action.
 - Badge gallery — the start screen lists all six badges with locked/unlocked state and descriptions on hover.
-- Daily history — the Daily card has a 30-day view overlay with the last 30 daily bests, newest first.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.
 
 ## Test results
 
-- `node test.js`: 33/33 (32 previous + 30-day history test: window length, today flag, and empty early days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
-- `node sim.js`: no-rush baseline — completion 11/58/93/100% at 50/70/85/95% accuracy, median cash 71/164/202/224.
+- `node test.js`: 33/33 (32 previous + 30-day history test: window length, today flag, and empty early days; last-seven-day order, today’s best, prior-day best, and empty days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
+- `node sim.js`: both no-rush and all-rush sweeps (4 accuracies × 2000 seeds each). No-rush completion 11/58/93/100%, median cash 71/164/202/224. All-rush completion 11/58/93/100%, median cash 89/205/252/280. Rush raises cash without changing completion at these accuracies.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.
 - CI: `.github/workflows/ci.yml` runs `node test.js` and `node sim.js` on PR/push.
@@ -49,7 +48,7 @@ _Updated: 2026-12-31 by dylan (autonomous run)_
 
 ## Known bugs
 
-- Rush is live in the UI but the sweep above is the no-rush baseline; the all-rush figure is a worst case, not the expected player mix. Pacing needs a playtest tune.
+- Rush is live in the UI; the all-rush figures are a worst case, not the expected player mix. Pacing needs a playtest tune.
 - Real-device install prompt, hardware touch, and feel/pacing are not device- or human-playtested.
 
 ## Next step
@@ -57,5 +56,12 @@ _Updated: 2026-12-31 by dylan (autonomous run)_
 - Human playtest on a real phone (tracked in `Playtest: tune rush pacing + hot/snipe rates`, #9); tune rush pacing and the hot-find (10%) / snipe (4%→24%) rates from what feels right, and flag any bounty that feels too easy or impossible. The sim baseline keeps bounties disabled so it stays a pure sorting reference.
 ## Overnight run — 2026-12-31
 - Merged PR #20 (`daily history: last-seven-day bests on the Daily card`) after green CI; merge commit `cad28412c`.
-- PR #11 (`sim: model rush in balance sweep`) still has green checks but conflicts with `main`; it needs a rebase/update before merge. Leave it open.
-- Next: resolve/rebase #11, then playtest issue #9 (rush pacing + hot/snipe rates).
+- PR #11 (`sim: model rush in balance sweep`) merged after green CI; merge commit `a909669`. The sweep models both no-rush and all-rush.
+- PR #23 (`daily history: 30-day view`) conflict resolved; 33/33 tests. Awaiting green CI, then merge.
+- Next: merge PR #23 when CI is green, then playtest issue #9 (rush pacing + hot/snipe rates).
+
+## Overnight update — 2026-12-31 (merged)
+
+- PR #20 (`daily history`) merged as `cad28412c`.
+- PR #11 (`sim: model rush in balance sweep`) was rebased onto main and merged as `a9096695`; `sim.js` now runs no-rush and all-rush sweeps (4 accuracies × 2000 seeds), and CI is green.
+- Next: playtest issue #9 (rush pacing + hot/snipe rates). The old #11 branch is closed/merged.

@@ -1,6 +1,14 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-30 by dylan (autonomous run)_
+_Updated: 2026-12-31 by dylan (autonomous run)_
+
+## Overnight handoff — 2026-12-31
+
+- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62). CI + Deploy green for both; live serves app v19 / ess-v16.
+- Suite: 32/32 tests; balance sim unchanged (bounties disabled).
+- Main is clean at 0be0f62; no open PRs from this run.
+- Next: art/visual polish via Grok Bot (open/comment a grok-bot issue in this repo when needed); feature queue: longer daily history / badge tiers.
+- Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
 

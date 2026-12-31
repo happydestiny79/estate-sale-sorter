@@ -1,6 +1,14 @@
 # Estate Sale Sorter — project status
 
-_Updated: 2026-12-30 by dylan (autonomous run)_
+_Updated: 2026-12-31 by dylan (autonomous run)_
+
+## Overnight handoff — 2026-12-31
+
+- Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62). CI + Deploy green for both; live serves app v19 / ess-v16.
+- Suite: 32/32 tests; balance sim unchanged (bounties disabled).
+- Main is clean at 0be0f62; no open PRs from this run.
+- Next: art/visual polish via Grok Bot (open/comment a grok-bot issue in this repo when needed); feature queue: longer daily history / badge tiers.
+- Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
 
@@ -23,6 +31,7 @@ _Updated: 2026-12-30 by dylan (autonomous run)_
 - Momentum — clean estates build a multiplier (×1.1 per clean estate, cap ×1.4); a strike resets it. Feedback, results, and help show it.
 - Daily streak — completing a daily increments a consecutive-day counter; replaying the same day doesn’t double-count. Shown on the Daily card and results.
 - Daily history — the Daily card shows a 7-day row of per-day bests (— for no play), with today highlighted.
+- Badge gallery — the start screen lists all six badges with locked/unlocked state and descriptions on hover.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
 - Installable PWA: manifest + icons + service worker; offline after first load.

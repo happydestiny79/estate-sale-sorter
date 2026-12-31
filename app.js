@@ -497,6 +497,27 @@
     return '<p class="summary-line">Summary: <strong>$' + state.estateCash + '</strong> banked · <strong>$' + state.score + '</strong> run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2) + '</p>';
   }
 
+  function summaryText() {
+    return 'Estate Sale Sorter — $' + state.estateCash + ' banked · $' + state.score + ' run · ' + state.rushes + ' rush' + (state.rushes === 1 ? '' : 'es') + ' · ' + state.strikes + '/' + L.MAX_STRIKES + ' strikes · bounty ' + (state.bounty.done ? 'met' : 'not met') + ' · momentum ×' + L.momentumMultiplier(state).toFixed(2);
+  }
+
+  function copySummary() {
+    const done = () => showToast('Summary copied');
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = summaryText();
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { showToast('Copy failed — select the summary text'); }
+      document.body.removeChild(ta);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(summaryText()).then(done).catch(fallback);
+    else fallback();
+  }
+
   function resultsHTML() {
     return '<h2 id="overlayTitle">Estate complete.</h2>' +
       '<p>You sorted all ' + L.ESTATE_LOTS + ' lots and banked <strong>$' + state.estateCash + '</strong> this estate. ' +
@@ -513,6 +534,7 @@
           '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
         : '<button class="btn" data-primary data-action="next" type="button">Next estate</button>' +
           '<button class="btn secondary" data-action="how" type="button">How to play</button>') +
+      '<button class="btn secondary" data-action="copy" type="button">Copy summary</button>' +
       '</div>';
   }
 
@@ -595,6 +617,7 @@
           '<button class="btn secondary" data-action="menu" type="button">Main menu</button>'
         : '<button class="btn" data-primary data-action="restart" type="button">Try that estate again</button>' +
           '<button class="btn secondary" data-action="start" type="button">New run</button>') +
+      '<button class="btn secondary" data-action="copy" type="button">Copy summary</button>' +
       '</div>';
   }
 
@@ -615,6 +638,7 @@
     else if (action === 'restart') startGame(dailyMode ? Daily.dateSeed() : undefined, dailyMode);
     else if (action === 'menu') openOverlay(startScreenHTML());
     else if (action === 'history30') openOverlay(history30HTML(), startScreenHTML());
+    else if (action === 'copy') copySummary();
     else if (action === 'next') nextEstate();
     else if (action === 'how') {
       openOverlay(rulesHTML(), overlayBody.innerHTML);

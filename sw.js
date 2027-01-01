@@ -1,5 +1,5 @@
 /* Estate Sale Sorter — offline cache. Bump CACHE when you ship asset changes. */
-const CACHE = 'ess-v29';
+const CACHE = 'ess-v30';
 
 const ASSETS = [
   './',

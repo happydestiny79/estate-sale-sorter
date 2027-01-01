@@ -40,7 +40,12 @@
     { id: 'clean-two-hundred', name: 'Absolute', desc: 'Complete 200 estates without a strike.', test: (d) => d.cleanEstates >= 200 },
     { id: 'rival-five-hundred', name: 'Rival deity', desc: 'Complete 250 Rival estates.', test: (d) => d.rivalEstates >= 250 },
     { id: 'rush-two-thousand', name: 'Mythic', desc: 'Rush 2,000 times in one run.', test: (d, s) => !!s && s.rushes >= 2000 },
-    { id: 'big-25000', name: 'Estate deity', desc: 'Bank $25,000 in a single estate.', test: (d) => d.bestEstate >= 25000 }
+    { id: 'big-25000', name: 'Estate deity', desc: 'Bank $25,000 in a single estate.', test: (d) => d.bestEstate >= 25000 },
+    { id: 'estates-three-hundred', name: 'Three hundred estate', desc: 'Complete 300 estates.', test: (d) => d.estates >= 300 },
+    { id: 'clean-three-hundred', name: 'Perfect world', desc: 'Complete 300 estates without a strike.', test: (d) => d.cleanEstates >= 300 },
+    { id: 'rival-seven-hundred-fifty', name: 'Rival transcendent', desc: 'Complete 375 Rival estates.', test: (d) => d.rivalEstates >= 375 },
+    { id: 'rush-five-thousand', name: 'Transcendent', desc: 'Rush 5,000 times in one run.', test: (d, s) => !!s && s.rushes >= 5000 },
+    { id: 'big-50000', name: 'Estate infinite', desc: 'Bank $50,000 in a single estate.', test: (d) => d.bestEstate >= 50000 }
   ];
 
   function blank() {

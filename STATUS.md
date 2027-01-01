@@ -4,7 +4,7 @@ _Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
- - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #30 daily calendar, PR #31 badge tiers IV, PR #32 summary best, PR #33 badge tiers V, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v29 / ess-v26.
+ - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #30 daily calendar, PR #31 badge tiers IV, PR #32 summary best, PR #33 badge tiers V, PR #34 summary polish, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v30 / ess-v27.
  - Suite: 44/44 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
  - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: badge tiers VI or a summary polish pass.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
@@ -34,6 +34,7 @@ _Updated: 2026-12-31 by ruben_
 - Post-run summary — results and game-over screens show a one-line summary: banked, run total, rushes, strikes, bounty status, and momentum.
 - Copy summary — both screens include a Copy summary button that puts the summary on the clipboard, with a textarea fallback.
 - Summary best — the summary line includes the best estate this run and the bounty streak when active; `summary()` exposes `bestEstate`.
+- Summary polish — the summary now also shows the bounty streak when active, plus best combo.
 - Daily calendar — the Daily card adds a Calendar view of the last 30 days, with today highlighted.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.

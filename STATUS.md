@@ -4,9 +4,9 @@ _Updated: 2026-12-31 by ruben_
 
 ## Overnight handoff — 2026-12-31
 
- - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #30 daily calendar, PR #31 badge tiers IV, PR #32 summary best, PR #33 badge tiers V, PR #34 summary polish, PR #35 badge tiers VI, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v31 / ess-v28.
- - Suite: 46/46 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
- - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: badge tiers VII or a summary polish pass.
+ - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #30 daily calendar, PR #31 badge tiers IV, PR #32 summary best, PR #33 badge tiers V, PR #34 summary polish, PR #35 badge tiers VI, PR #36 recent runs, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v32 / ess-v29.
+ - Suite: 48/48 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
+ - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: badge tiers VII or a playtest pass.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL
@@ -35,6 +35,7 @@ _Updated: 2026-12-31 by ruben_
 - Copy summary — both screens include a Copy summary button that puts the summary on the clipboard, with a textarea fallback.
 - Summary best — the summary line includes the best estate this run and the bounty streak when active; `summary()` exposes `bestEstate`.
 - Summary polish — the summary now also shows the bounty streak when active, plus best combo.
+- Recent runs — the start screen lists the last five completed runs (score, best estate, rushes, strikes), capped at 50 stored.
 - Daily calendar — the Daily card adds a Calendar view of the last 30 days, with today highlighted.
 - The clock pauses behind Help/How to play and resumes from the same remaining time when the overlay closes; Back returns to the screen that opened the rules.
 - Keyboard 1–4 or tap/click bins; sound on/off; help overlay.
@@ -42,7 +43,7 @@ _Updated: 2026-12-31 by ruben_
 
 ## Test results
 
- - `node test.js`: 46/46 (44 previous + a summary best-estate test (correct pick, positive best, best equals estate cash) and two badge-tier-V tests (hundred-estate/perfect; rival immortal/legend/estate god), plus two badge-tier-VI tests (two-hundred-estate/absolute; rival deity/mythic/estate deity): window length, today flag, and empty early days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
+ - `node test.js`: 48/48 (46 previous + a summary best-estate test (correct pick, positive best, best equals estate cash) and two badge-tier-V tests (hundred-estate/perfect; rival immortal/legend/estate god), two badge-tier-VI tests (two-hundred-estate/absolute; rival deity/mythic/estate deity), plus two recent-runs tests (newest-first order/cap at 50; daily flag/timestamp): window length, today flag, and empty early days; rival-estate test, determinism, ranges, scoring, strikes, timeout, game-over lockout, shrinking timer, 300-seed soak, rival snipes, hot finds, rush bonus, combo multipliers, bounty cycling/pay/fail, time-boost charge/reset, bounty streak, badge unlock/persist, daily seed/best, momentum, daily streak.)
  - `node sim.js`: both no-rush and all-rush sweeps (4 accuracies × 2000 seeds each). No-rush completion 11/58/93/100%, median cash 71/164/202/224. All-rush completion 11/58/93/100%, median cash 89/205/252/280. Rush raises cash without changing completion at these accuracies.
 - Wider sweep (0.55–0.97, no rush): completion 20/40/72/93/99/100%, median cash 91/139/178/202/214/229 — the edge rates don't break the curve.
 - Rush is live in the UI now (elapsed time is passed to the logic, and the timer restarts cleanly after a wrong pick). Worst-case all-rush sim at 85%: completion 93%, median cash 252 (vs 202 no-rush) — a reward for speed, not a difficulty drop; tune at playtest.

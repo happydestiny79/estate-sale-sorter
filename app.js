@@ -349,6 +349,7 @@
       state.dailyStreak = streak;
       state.newDailyStreak = streak > prevStreak;
     }
+    Runs.record(Object.assign(L.summary(state), { daily: dailyMode }), 50);
     cancelAnimationFrame(rafId);
     rafId = 0;
     timerFill.style.width = '0%';
@@ -454,6 +455,7 @@
       dailyHistoryHTML() +
       badgeBlockHTML() +
       badgeGalleryHTML() +
+      recentRunsHTML() +
       '<div class="btn-row">' +
       '<button class="btn" data-primary data-action="start" type="button">Open the estate</button>' +
       '<button class="btn secondary" data-action="how" type="button">How to play</button>' +
@@ -592,6 +594,14 @@
     if (!dailyMode) return '';
     const streak = Daily.getStreak();
     return '<p>Daily best: <strong>$' + Daily.getDailyBest() + '</strong> · streak <strong>' + streak + '</strong> day' + (streak === 1 ? '' : 's') + (state.newDailyBest ? ' · new best!' : '') + (state.newDailyStreak ? ' · new streak!' : '') + '</p>';
+  }
+
+  function recentRunsHTML() {
+    const rows = Runs.recent(5);
+    if (!rows.length) return '';
+    return '<div class="runs-card"><p class="runs-title">Recent runs</p><div class="runs-list">' +
+      rows.map((r) => '<div class="run-row"><span class="run-date">' + r.key + (r.daily ? ' · daily' : '') + '</span><span class="run-score">$' + r.total + '</span><span class="run-meta">best $' + r.bestEstate + ' · ' + r.rushes + ' rush' + (r.rushes === 1 ? '' : 'es') + ' · ' + r.strikes + '/' + L.MAX_STRIKES + ' strikes</span></div>').join('') +
+      '</div></div>';
   }
 
   function badgeGalleryHTML() {

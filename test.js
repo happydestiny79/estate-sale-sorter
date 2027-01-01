@@ -1,6 +1,7 @@
 const L = require('./logic.js');
 const Daily = require('./daily.js');
 const Badges = require('./badges.js');
+const Runs = require('./runs.js');
 const { ITEMS } = require('./items.js');
 const assert = require('assert');
 
@@ -490,6 +491,25 @@ test('rival deity, mythic, and estate deity badges', () => {
     assert.ok(d.badges.includes('rival-five-hundred'));
     assert.ok(d.badges.includes('rush-two-thousand'));
     assert.ok(d.badges.includes('big-25000'));
+  });
+});
+
+test('run history records newest first and caps at 50', () => {
+  withStorage(() => {
+    for (let i = 0; i < 55; i++) Runs.record({ total: 100 + i, bestEstate: 50, bestCombo: 3, strikes: 1, rushes: 2, bountyReward: 0, daily: false });
+    const recent = Runs.recent(5);
+    assert.strictEqual(recent.length, 5);
+    assert.strictEqual(recent[0].total, 154);
+    assert.strictEqual(recent[4].total, 150);
+  });
+});
+
+test('run history preserves the daily flag and timestamp', () => {
+  withStorage(() => {
+    Runs.record({ total: 100, bestEstate: 40, bestCombo: 2, strikes: 0, rushes: 0, bountyReward: 0, daily: true });
+    const r = Runs.recent(1)[0];
+    assert.strictEqual(r.daily, true);
+    assert.ok(r.ts);
   });
 });
 

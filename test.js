@@ -472,6 +472,27 @@ test('rival immortal, legend, and estate god badges', () => {
     assert.ok(d.badges.includes('big-10000'));
   });
 });
+test('two-hundred-estate and absolute badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
+    for (let i = 0; i < 200; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('estates-two-hundred'));
+    assert.ok(d.badges.includes('clean-two-hundred'));
+  });
+});
+
+test('rival deity, mythic, and estate deity badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 25000, rivalEstate: true, rushes: 2000 };
+    for (let i = 0; i < 250; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('rival-five-hundred'));
+    assert.ok(d.badges.includes('rush-two-thousand'));
+    assert.ok(d.badges.includes('big-25000'));
+  });
+});
+
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };

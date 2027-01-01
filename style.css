@@ -479,6 +479,47 @@ body.overlay-open { overflow: hidden; }
   font-size: 0.92rem;
 }
 
+.runs-card {
+  margin: 10px 0 4px;
+}
+
+.runs-title {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.runs-list {
+  display: grid;
+  gap: 4px;
+}
+
+.run-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(43, 33, 24, 0.18);
+  border-radius: 8px;
+  font-size: 0.78rem;
+}
+
+.run-date {
+  color: var(--ink-soft);
+}
+
+.run-score {
+  font-weight: 700;
+}
+
+.run-meta {
+  grid-column: 1 / -1;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+}
+
 .badge-gallery {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

@@ -6,7 +6,7 @@ _Updated: 2026-12-31 by ruben_
 
  - Merged overnight: PR #20 daily history (cad28412), PR #21 badge gallery (0be0f62), PR #23 30-day history (b1feaf3), PR #24 badge tiers, PR #26 post-run summary, PR #27 badge tiers II, PR #28 copy summary, PR #29 badge tiers III, PR #30 daily calendar, PR #31 badge tiers IV, PR #32 summary best, PR #33 badge tiers V, PR #34 summary polish, PR #35 badge tiers VI, PR #11 rush sim sweep (a909669). CI + Deploy green; live serves app v31 / ess-v28.
  - Suite: 46/46 tests; balance sim models both no-rush and all-rush (4 accuracies × 2000 seeds each).
- - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: badge tiers VI or a summary polish pass.
+ - Next: playtest issue #9 (rush pacing + hot/snipe rates); feature queue: badge tiers VII or a summary polish pass.
 - Constraints observed: owned repo only, no spend/paid tools/account changes; one green-checked PR per step.
 
 ## Live URL

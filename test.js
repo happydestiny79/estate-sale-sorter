@@ -513,6 +513,27 @@ test('run history preserves the daily flag and timestamp', () => {
   });
 });
 
+test('three-hundred-estate and perfect-world badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
+    for (let i = 0; i < 300; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('estates-three-hundred'));
+    assert.ok(d.badges.includes('clean-three-hundred'));
+  });
+});
+
+test('rival transcendent, transcendent, and estate infinite badges', () => {
+  withStorage(() => {
+    const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 50000, rivalEstate: true, rushes: 5000 };
+    for (let i = 0; i < 375; i++) Badges.observe(s, 'estate');
+    const d = Badges.data();
+    assert.ok(d.badges.includes('rival-seven-hundred-fifty'));
+    assert.ok(d.badges.includes('rush-five-thousand'));
+    assert.ok(d.badges.includes('big-50000'));
+  });
+});
+
 test('strike does not count as an estate', () => {
   withStorage(() => {
     const s = { estateStrikes: 0, bounty: { done: false }, estateCash: 100, rivalEstate: false, rushes: 0 };
